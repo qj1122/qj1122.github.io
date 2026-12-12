@@ -13,10 +13,13 @@
 | Git | 2.55.0 ✅ |
 | Hexo | 7.3.0 ✅ |
 | 主题 | NexT 8.29.1（Gemini 布局）✅ |
-| 本地构建 | 通过，56 个文件，438ms ✅ |
-| 本地预览 | http://localhost:4000 正在运行 |
+| 站点配置 | 已填 `qj1122`，无残留占位符 ✅ |
+| 本地构建 | 通过，56 个文件，425ms ✅ |
+| 本地仓库 | 已初始化，首次提交 `96b2e65` ✅ |
+| 远程地址 | `origin -> github.com/qj1122/qj1122.github.io.git` ✅ |
+| 本地预览 | http://localhost:4000 运行中 |
 | 自动部署 | `.github/workflows/deploy.yml` 已就绪，待推送 |
-| 待办 | 填 GitHub 用户名 → 建仓库 → push → 开 Pages |
+| **待办** | **建仓库 → `git push` → Settings/Pages 选 GitHub Actions** |
 
 ---
 
@@ -95,37 +98,52 @@ description: 一句话摘要，显示在首页和搜索结果
 
 ## 四、第一次上线（手动做一次，之后永不重复）
 
-### 第 1 步：替换占位符
+### 第 1 步：替换占位符 ✅ 已完成（2026-12-12）
 
-现在配置里所有 `YOURNAME` 都是占位符。在终端执行（把 `zhangsan` 换成你的 GitHub 用户名）：
+账号 `qj1122`，执行结果：
+
+- `_config.yml` / `_config.next.yml` / `source/about/index.md` 里的 `YOURNAME` 已全部替换（残留 0 处）
+- `url: https://qj1122.github.io`
+- git 全局身份：`qj1122 / qj1122@users.noreply.github.com`（用 GitHub 的 noreply 邮箱，真实邮箱不暴露在公开仓库的提交记录里）
+- 本地仓库已初始化，首次提交 `96b2e65`，共 18 个文件
+- 远程已绑定 `origin -> https://github.com/qj1122/qj1122.github.io.git`
+
+如果你想换显示名或改用真实邮箱（比如想让 GitHub 把提交计入贡献图），执行：
 
 ```bash
 cd C:/Users/25903/WorkBuddy/2026-12-11-22-07-19/blog
-bash tools/init.sh zhangsan "张三" zhangsan@example.com
+git config --global user.name "你的名字"
+git config --global user.email "你的邮箱"
+sed -i 's/^author: .*/author: 你的名字/' _config.yml
 ```
 
-这个脚本会做四件事：
+下面这段是原始脚本说明，留档备用（换电脑重搭时还要用）：
 
-1. 把 `_config.yml`、`_config.next.yml`、`source/about/index.md` 里的 `YOURNAME` 全替换掉
-2. 设置 git 全局身份（如果之前没设过）
+```bash
+bash tools/init.sh <GitHub用户名> "显示名" "邮箱"
+```
+
+脚本做四件事：
+
+1. 把三个文件里的 `YOURNAME` 全替换掉
+2. 设置 git 全局身份（已存在则跳过）
 3. `git init -b main` 并完成首次提交
 4. 绑定远程地址 `https://github.com/你的用户名/你的用户名.github.io.git`
 
-### 第 2 步：在 GitHub 建仓库
+### 第 2 步：在 GitHub 建仓库 ← **当前卡在这里**
 
 浏览器打开 <https://github.com/new>，仓库名必须写成：
 
 ```
-你的用户名.github.io
+qj1122.github.io
 ```
-
-例如用户名是 `zhangsan`，仓库名就是 `zhangsan.github.io`。
 
 **只勾 Public，不要勾 "Add a README file"，不要选 .gitignore，不要选 license。** 仓库必须是空的，否则首次 push 会冲突。
 
 ### 第 3 步：推送
 
 ```bash
+cd C:/Users/25903/WorkBuddy/2026-12-11-22-07-19/blog
 git push -u origin main
 ```
 
@@ -141,12 +159,16 @@ git push -u origin main
 
 不要选 "Deploy from a branch"。这个项目用官方的 Pages Actions 部署，选错会 404。
 
+> **注意**：仓库名恰好叫 `用户名.github.io` 时，GitHub 有时会**自动**把 Pages 打开，
+> 并且 Source 默认落在 "Deploy from a branch"。先去 Settings → Pages 看一眼，
+> 如果已经是 "Deploy from a branch"，手动改成 "GitHub Actions"，否则 Actions 部署的产物不会生效。
+
 ### 第 5 步：等首次构建
 
 仓库页面 → **Actions** 标签页，能看到 `Deploy Hexo to GitHub Pages` 正在跑。绿勾后访问：
 
 ```
-https://你的用户名.github.io
+https://qj1122.github.io
 ```
 
 首次可能有 1-2 分钟 CDN 延迟，404 就刷新一下，等几分钟。
