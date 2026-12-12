@@ -254,6 +254,21 @@ Settings → Pages → Source 没选 `GitHub Actions`。
 **改了配置网站没变化**
 没有 `hexo clean`。缓存文件在 `db.json`，clean 会删掉。
 
+**`Port 4000 has been used` / 端口被占用**
+之前的 `hexo server` 没退干净，进程还在后台占着端口。这时候最坑的地方是：**页面还能打开，但用的是旧配置**，
+你会以为改的配置没生效，其实是在看一个僵尸进程的旧页面。两个解法：
+
+```bash
+# 解法一：换个端口
+npx hexo server -p 4001
+
+# 解法二：找出占 4000 的进程杀掉（Windows）
+netstat -ano | findstr :4000        # 最后一列就是 PID
+taskkill /PID <PID> /F
+```
+
+判断是不是僵尸进程的最快方法：看浏览器里页面源码的站内链接域名，如果还是旧的，那就是没重启。
+
 **npm install 特别慢**
 换成国内镜像：
 
