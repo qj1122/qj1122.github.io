@@ -15,11 +15,15 @@
 | 主题 | NexT 8.29.1（Gemini 布局）✅ |
 | 站点配置 | 已填 `qj1122`，无残留占位符 ✅ |
 | 本地构建 | 通过，56 个文件，425ms ✅ |
-| 本地仓库 | 已初始化，首次提交 `96b2e65` ✅ |
-| 远程地址 | `origin -> github.com/qj1122/qj1122.github.io.git` ✅ |
+| 本地仓库 | 已初始化，提交 `96b2e65` → `ae45aa9` → `01fd5da` ✅ |
+| 远程仓库 | `github.com/qj1122/qj1122.github.io` ✅ |
+| 自动部署 | 已跑通，push 即上线 ✅ |
+| **线上地址** | **https://qj1122.github.io —— 已上线** ✅ |
 | 本地预览 | http://localhost:4000 运行中 |
-| 自动部署 | `.github/workflows/deploy.yml` 已就绪，待推送 |
-| **待办** | **建仓库 → `git push` → Settings/Pages 选 GitHub Actions** |
+
+> 上线核验（2026-12-12 19:00）：首页 200 / 文章页 200 / `search.xml` 200；
+> 站内链接全部指向 `qj1122.github.io`；文章页 8 个代码块、9 条目录、10 张表格渲染正常。
+
 
 ---
 
