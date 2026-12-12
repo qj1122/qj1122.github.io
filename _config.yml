@@ -1,0 +1,125 @@
+# ==========================================================
+# Hexo 主配置 —— 安全技术笔记博客
+# 改完这里的内容后，重新 hexo clean && hexo g 才会生效
+# 占位符 qj1122 会在运行 tools/init.sh 时被自动替换
+# ==========================================================
+
+# ---------- 站点信息 ----------
+title: 安全笔记
+subtitle: 'Red Team Notes · 漏洞复现 · 靶场记录'
+description: >-
+  一个用来沉淀信息安全学习过程的地方：靶场 Writeup、CVE 复现、
+  代码审计、内网渗透思路与工具使用手册。
+keywords: 渗透测试, 网络安全, Web安全, 漏洞复现, 代码审计, CVE, Writeup
+author: qj1122
+language: zh-CN
+timezone: 'Asia/Shanghai'
+
+# ---------- URL ----------
+# 部署到 GitHub Pages 后，地址就是 https://qj1122.github.io/
+# 如果以后绑定了独立域名，把这里改成 https://你的域名/
+url: https://qj1122.github.io
+root: /
+# 固定链接用 abbrlink 生成 8 位短码，好处是标题或文件名改了链接也不会失效，
+# 已经发出去的链接不会变成 404。这是写技术博客最省心的一种方案。
+permalink: posts/:abbrlink/
+abbrlink:
+  alg: crc32
+  rep: hex
+  drafts: false
+permalink_defaults:
+pretty_urls:
+  trailing_index: true
+  trailing_html: true
+
+# ---------- 目录结构 ----------
+source_dir: source
+public_dir: public
+tag_dir: tags
+archive_dir: archives
+category_dir: categories
+code_dir: downloads/code
+i18n_dir: :lang
+skip_render:
+
+# ---------- 写作 ----------
+new_post_name: :title.md
+default_layout: post
+titlecase: false
+external_link:
+  enable: true
+  field: site
+  exclude: ''
+filename_case: 0
+render_drafts: false
+# 开启后，每篇文章会自动生成同名文件夹，图片直接丢进去即可，
+# 用 ![](图片名.png) 就能引用。写靶场笔记需要截图，这个必须开。
+post_asset_folder: true
+marked:
+  prependRoot: true
+  postAsset: true
+relative_link: false
+future: true
+
+# ---------- 代码高亮 ----------
+syntax_highlighter: highlight.js
+highlight:
+  line_number: true
+  auto_detect: false
+  tab_replace: '  '
+  wrap: true
+  hljs: false
+prismjs:
+  preprocess: false
+  line_number: true
+  tab_replace: ''
+
+# ---------- 首页 ----------
+index_generator:
+  path: ''
+  per_page: 8
+  order_by: -date
+
+# ---------- 分类与标签 ----------
+default_category: 未分类
+category_map:
+tag_map:
+
+# ---------- 元信息 ----------
+meta_generator: true
+
+# ---------- 日期格式 ----------
+date_format: YYYY-MM-DD
+time_format: HH:mm
+updated_option: 'date'
+
+# ---------- 分页 ----------
+per_page: 8
+pagination_dir: page
+
+# ---------- 包含/排除 ----------
+include:
+exclude:
+ignore:
+
+# ---------- 主题 ----------
+theme: next
+
+# ---------- 本地搜索（配合 hexo-generator-searchdb）----------
+search:
+  path: search.xml
+  field: post
+  content: true
+  format: html
+
+# ---------- 部署 ----------
+# 注意：这个项目用 GitHub Actions 自动构建部署，本地不需要 hexo d。
+# 每次 git push 到 main 分支，Actions 会自动 npm install + hexo g + 发布。
+# 本地手动部署的配置保留在下面，需要时把注释去掉即可（二选一，不要同时用）。
+deploy:
+  type: ''
+# deploy:
+#   type: git
+#   repo: https://github.com/qj1122/qj1122.github.io.git
+#   branch: gh-pages
+#   message: 'site update: {{ now("YYYY-MM-DD HH:mm:ss") }}'
