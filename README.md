@@ -255,6 +255,11 @@ git push -u origin main
 **Actions 跑成功了但网站 404**
 Settings → Pages → Source 没选 `GitHub Actions`。
 
+**首页 404，但 `/about/`、`/search.xml` 能打开**
+Hexo 在 `source/_posts/` 里一篇文章都没有时，不会生成 `index.html`，所以根目录就是 404。
+本项目已放 `source/index.md` 作为兜底首页；同时把写作模板文章 `source/_posts/writing-guide.md` 恢复回来，首页就会自动变成文章列表。
+以后如果要清空全部文章，保留兜底页即可，不要再删 `source/index.md`。
+
 **改了配置网站没变化**
 没有 `hexo clean`。缓存文件在 `db.json`，clean 会删掉。
 
