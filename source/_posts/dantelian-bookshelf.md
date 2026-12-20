@@ -22,7 +22,7 @@ abbrlink: 966bed2
 - 回显只有这两种，不返回查询结果，只能按条件真假逐位猜，走布尔盲注
 - `1a`、`1)` 也是 HIT，是 MySQL 把字符串前缀数字和数字列 `id` 比较，不能说明闭合
 - `7-1` 返回 MISS：如果是数字型注入，`7-1` 会先算成 `6` 并命中，实际没有，说明输入在引号里
-- `-- `、`-- -`、`--+` 全部 MISS：`--+` 在 URL 里解成 `-- `，空格被处理后剩 `--`，注释不成立
+- `-- `、`-- -`、`--+` 全部 MISS：推测大概率是空格被删除 `--+` 在 URL 里解成 `-- `，空格被处理后剩 `--`，注释不成立
 - `1'` 返回 MISS、`1'#` 返回 HIT，说明单引号闭合，`#` 可以注释掉后面的引号（URL 里编码成 `%23`）
 
 ## 2. 过滤定位
@@ -49,11 +49,12 @@ abbrlink: 966bed2
   - 紧贴 `(`、引号或写 `/**/` 的位置本来就不需要空格，所以那些写法能正常执行
 - **payload 规则**：需要空格的地方统一换成 `/**/`，注释统一用 `#`；`substr` / `substring` / `mid` / `hex` 没有被禁，`and substr(...)`、`and 1=1` 失败都是空格被删造成的
 
-## 3. 解法一：like + binary + escape
-
-- `like` 不区分大小写：`6'and(database()like'S%')#` 为 HIT，`6'and(database()like/**/binary'S%')#` 为 MISS，改成小写 `'s%'` 才 HIT
-- `_` 在 `like` 里是通配符：`6'and('axb'like/**/binary'a_b')#` 为 HIT；加 `escape'!'` 写成 `'a!_b'` 才 MISS，`'a_b'` 才 HIT
-- **原理**：`binary` 强制按字节比较区分大小写；`escape` 指定转义符，把 `_`、`%` 和转义符本身转义
+## 3. 解法一：like + binary + escape（最初没有系统测试黑名单的方法）
+- 注意点：
+  - `like` 不区分大小写：`6'and(database()like'S%')#` 为 HIT，`6'and(database()like/**/binary'S%')#` 为 MISS，改成小写 `'s%'` 才 HIT
+  - `_` 在 `like` 里是通配符：`6'and('axb'like/**/binary'a_b')#` 为 HIT；加 `escape'!'` 写成 `'a!_b'` 才 MISS，`'a_b'` 才 HIT
+- **原理**：
+  - `binary` 强制按字节比较区分大小写；`escape` 指定转义符，把 `_`、`%` 和转义符本身转义
   - `esc` 要同时处理 `!`→`!!`、`_`→`!_`、`%`→`!%`，结果里出现 `!` 会被当成转义前缀
 - **脚本**：
 
@@ -104,7 +105,7 @@ flag: SYC{4704fbcc-020c-41b9-aafb-6ed2d8ffbc12}
 
 ## 4. 解法二：substr + ascii 二分
 
-- 空格问题解决后 `substr`、`ascii` 都能直接用，不必依赖 `like`
+- 空格问题解决后 `substr`、`ascii` 都能直接用，不依赖 `like`
 - 每个字符用 `ascii(substr(...,pos,1)) > mid` 二分，ASCII 32~126 固定 7 次请求，不用处理 escape 和大小写
 
 ```python
