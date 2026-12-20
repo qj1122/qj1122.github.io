@@ -381,46 +381,60 @@ async function handleApi(req, res, url) {
         log: (status.stdout + status.stderr).trim(),
       });
     }
-    if (!status.stdout.trim()) {
+
+    // 上一次发布可能已提交但推送失败：工作区干净时也要检查有没有未推送的提交
+    const aheadRun = await run('git', ['rev-list', '--count', '@{u}..HEAD'], { timeout: 20000 });
+    const ahead = aheadRun.code === 0 ? Number(aheadRun.stdout.trim()) || 0 : 0;
+
+    if (!status.stdout.trim() && ahead === 0) {
       return sendJson(res, 200, { ok: true, noChanges: true, message: '没有需要发布的改动' });
     }
 
-    const add = await run('git', ['add', '-A'], { timeout: 30000 });
-    if (add.code !== 0) {
-      return sendJson(res, 500, { error: 'git add 失败', log: (add.stdout + add.stderr).trim() });
-    }
-    const diff = await run('git', ['diff', '--cached', '--quiet'], { timeout: 20000 });
-    if (diff.code === 0) {
-      return sendJson(res, 200, { ok: true, noChanges: true, message: '没有需要发布的改动' });
+    let commitLog = '';
+    if (status.stdout.trim()) {
+      const add = await run('git', ['add', '-A'], { timeout: 30000 });
+      if (add.code !== 0) {
+        return sendJson(res, 500, { error: 'git add 失败', log: (add.stdout + add.stderr).trim() });
+      }
+      const diff = await run('git', ['diff', '--cached', '--quiet'], { timeout: 20000 });
+      if (diff.code !== 0) {
+        let customMessage = '';
+        try {
+          const body = await readJson(req, 64 * 1024);
+          customMessage = String(body.message || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+        } catch {
+          // 前端不传 message 时用默认提交信息
+        }
+        const message = customMessage || `post: 更新博客 ${fmtDate(new Date()).slice(0, 16)}`;
+        const commit = await run('git', ['commit', '-m', message], { timeout: 30000 });
+        if (commit.code !== 0) {
+          return sendJson(res, 500, {
+            error: 'git commit 失败',
+            log: `${commit.stdout}\n${commit.stderr}`.trim(),
+          });
+        }
+        commitLog = commit.stdout.trim();
+      }
     }
 
-    let customMessage = '';
-    try {
-      const body = await readJson(req, 64 * 1024);
-      customMessage = String(body.message || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-    } catch {
-      // 前端不传 message 时用默认提交信息
+    // GitHub 连接不稳定：失败后自动重试几次
+    const attempts = 3;
+    let push = null;
+    for (let i = 0; i < attempts; i += 1) {
+      push = await run('git', ['push'], { timeout: 30000 });
+      if (push.code === 0) break;
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, 2000));
     }
-    const message = customMessage || `post: 更新博客 ${fmtDate(new Date()).slice(0, 16)}`;
-    const commit = await run('git', ['commit', '-m', message], { timeout: 30000 });
-    if (commit.code !== 0) {
-      return sendJson(res, 500, {
-        error: 'git commit 失败',
-        log: `${commit.stdout}\n${commit.stderr}`.trim(),
-      });
-    }
-
-    const push = await run('git', ['push'], { timeout: 120000 });
     if (push.code !== 0) {
       return sendJson(res, 500, {
-        error: push.timedOut ? 'git push 超时' : 'git push 失败（检查凭据或网络）',
+        error: (push.timedOut ? 'git push 超时' : 'git push 失败（GitHub 连接不通，已重试 ' + attempts + ' 次；提交已保存在本地，连上后再次点击发布即可补推）'),
         log: `${push.stdout}\n${push.stderr}`.trim(),
       });
     }
     return sendJson(res, 200, {
       ok: true,
       message: '已推送到 GitHub，约 1 分钟后线上更新',
-      log: `${commit.stdout}\n${push.stdout}\n${push.stderr}`.trim().split(/\r?\n/).slice(-6).join('\n'),
+      log: `${commitLog}\n${push.stdout}\n${push.stderr}`.trim().split(/\r?\n/).filter(Boolean).slice(-6).join('\n'),
       site: SITE_URL,
     });
   }
