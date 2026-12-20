@@ -3,9 +3,11 @@ title: {{ title }}
 date: {{ date }}
 updated: {{ date }}
 categories:
-  - CTF
+  - 2026极客
+  - Web
 tags:
   - Web
+# 父分类固定「2026极客」，第二行填方向（Web / Pwn / Misc / Crypto / Reverse 等）
 description: 一句话说明这篇文章讲什么
 # abbrlink 不用写：第一次本地预览时插件会自动生成 8 位短码并写回本文件。
 # 生成后就不要再改 title，否则链接会变。
