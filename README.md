@@ -102,7 +102,7 @@ description: 一句话摘要，显示在首页和搜索结果
 
 ## 可视化编辑器：直接在网页上改，即时看效果
 
-双击 `tools/editor/start-editor.bat`，浏览器会自动打开 <http://127.0.0.1:4100/editor>。
+双击桌面上的 `博客编辑器.bat`（或 `tools/editor/start-editor.bat`），浏览器会自动打开 <http://127.0.0.1:4100/editor>。启动脚本会自动定位本机的 node.exe 绝对路径，不依赖系统 PATH。
 
 - 左侧选文章 / 新建，中间写 Markdown，右侧是真实博客预览（同一套 Hexo 渲染）
 - 点「保存并刷新预览」或 `Ctrl+S`：保存后自动重新构建（约 1 秒），右侧马上刷新，不用手动上传或等 Actions
