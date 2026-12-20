@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>博客编辑器</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #f7f7f8;
+    --line: #e4e5e8;
+    --text: #1f2328;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --accent-soft: #e8f0fe;
+    --danger-bg: #fef2f2;
+    --danger: #991b1b;
+    --ok-bg: #f0fdf4;
+    --ok: #166534;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Microsoft YaHei", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.5 var(--sans);
+    overflow: hidden;
+  }
+  button, input { font: inherit; }
+  .topbar {
+    flex: none;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .brand .mark {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .brand .slash { color: var(--muted); font-weight: 400; }
+  .fileinfo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+  #curTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .dirty-badge {
+    flex: none;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #fff7ed;
+    color: #9a3412;
+    border: 1px solid #fed7aa;
+    font-size: 11px;
+  }
+  .actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #f3f4f6; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn.primary:hover { background: var(--accent-dark); }
+  .btn.ghost { border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); }
+  .btn.small { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn.tiny { height: 24px; padding: 0 8px; font-size: 12px; }
+  .notice {
+    flex: none;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 42px 10px 16px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-bottom: 1px solid #fecaca;
+  }
+  .notice.ok { background: var(--ok-bg); color: var(--ok); border-bottom-color: #bbf7d0; }
+  .notice pre {
+    margin: 0;
+    flex: 1;
+    max-height: 150px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font: 12px/1.6 var(--mono);
+  }
+  #noticeClose {
+    position: absolute;
+    top: 6px;
+    right: 10px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: .7;
+  }
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  .sidebar {
+    width: 236px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    min-height: 0;
+  }
+  .side-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 12px 8px 14px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .post-list {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0 8px 10px;
+    list-style: none;
+    overflow-y: auto;
+  }
+  .post-item {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 9px;
+    margin-bottom: 2px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+  }
+  .post-item:hover { background: #eceef1; }
+  .post-item.active { background: var(--accent-soft); }
+  .post-title {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .post-item.active .post-title { color: var(--accent-dark); }
+  .post-date { font-size: 11px; color: var(--muted); }
+  .new-form {
+    flex: none;
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px 12px;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+  }
+  .new-form input {
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    outline: none;
+    min-width: 0;
+    background: #fff;
+    color: var(--text);
+  }
+  .new-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, .12); }
+  .new-actions { display: flex; gap: 6px; }
+  .hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .editor-pane {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    min-height: 0;
+    background: #fff;
+  }
+  #editor {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 16px 18px 60px;
+    border: 0;
+    outline: none;
+    resize: none;
+    background: #fff;
+    color: var(--text);
+    font: 13.5px/1.75 var(--mono);
+    tab-size: 2;
+  }
+  .preview-pane {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--line);
+    background: #fff;
+    min-height: 0;
+  }
+  .preview-bar {
+    flex: none;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px 0 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .preview-bar .url {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 11px/1 var(--mono);
+  }
+  #preview { flex: 1; width: 100%; border: 0; background: #fff; min-height: 0; }
+  .statusbar {
+    flex: none;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 14px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #status { overflow: hidden; text-overflow: ellipsis; }
+  kbd {
+    padding: 1px 4px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: #fff;
+    font: 11px/1.2 var(--mono);
+    color: var(--muted);
+  }
+  @media (max-width: 980px) {
+    .sidebar { width: 184px; }
+    .actions .ghost { display: none; }
+    .statusbar .tip { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark"></span>安全笔记<span class="slash">/</span>编辑器</div>
+  <div class="fileinfo">
+    <span id="curTitle">未打开文章</span>
+    <span id="dirtyBadge" class="dirty-badge" hidden>未保存</span>
+  </div>
+  <div class="actions">
+    <button id="btnSave" class="btn primary" title="Ctrl+S">保存并刷新预览</button>
+    <button id="btnUpload" class="btn" title="也可以直接粘贴或拖入截图">上传图片</button>
+    <button id="btnPublish" class="btn" title="git add / commit / push">发布到线上</button>
+    <a class="btn ghost" href="https://qj1122.github.io" target="_blank" rel="noopener">打开线上站</a>
+  </div>
+</header>
+
+<div id="notice" class="notice" hidden>
+  <pre id="noticeText"></pre>
+  <button id="noticeClose" type="button" aria-label="关闭提示">×</button>
+</div>
+
+<main class="workspace">
+  <aside class="sidebar">
+    <div class="side-head">
+      <span>文章</span>
+      <button id="btnNew" class="btn small" type="button">＋ 新建</button>
+    </div>
+    <form id="newForm" class="new-form" hidden>
+      <input id="newTitle" required maxlength="80" placeholder="标题，例：ez_upload">
+      <input id="newSlug" required maxlength="60" pattern="[A-Za-z0-9][A-Za-z0-9_-]*" title="只能用字母、数字、- 和 _" placeholder="英文文件名，例：ez-upload">
+      <div class="new-actions">
+        <button id="btnCreate" class="btn primary small" type="submit">创建</button>
+        <button id="btnCancelNew" class="btn small" type="button">取消</button>
+      </div>
+      <p class="hint">保存为 source/_posts/英文文件名.md</p>
+    </form>
+    <ul id="postList" class="post-list"></ul>
+  </aside>
+
+  <section class="editor-pane">
+    <textarea id="editor" spellcheck="false" placeholder="在左侧选择文章，或点「＋ 新建」开始写。"></textarea>
+    <input id="fileInput" type="file" accept="image/*" multiple hidden>
+  </section>
+
+  <section class="preview-pane">
+    <div class="preview-bar">
+      <span>实时预览</span>
+      <span id="previewUrl" class="url"></span>
+      <button id="btnReload" class="btn tiny" type="button">刷新</button>
+      <a id="openPreview" class="btn tiny" target="_blank" rel="noopener" hidden>新窗口</a>
+    </div>
+    <iframe id="preview" title="实时预览"></iframe>
+  </section>
+</main>
+
+<footer class="statusbar">
+  <span id="status">正在连接编辑器…</span>
+  <span class="tip"><kbd>Ctrl</kbd>+<kbd>S</kbd> 保存 · 粘贴或拖入图片自动上传并插入</span>
+</footer>
+
+<script>
+const $ = (selector) => document.querySelector(selector);
+const editor = $('#editor');
+const preview = $('#preview');
+const fileInput = $('#fileInput');
+const postList = $('#postList');
+const newForm = $('#newForm');
+
+const state = {
+  posts: [],
+  file: null,
+  title: '',
+  abbrlink: null,
+  saved: '',
+  saving: false,
+  publishing: false,
+};
+
+function setStatus(text) {
+  $('#status').textContent = text;
+}
+
+function showNotice(text, kind = 'error') {
+  const box = $('#notice');
+  $('#noticeText').textContent = text;
+  box.classList.toggle('ok', kind === 'ok');
+  box.hidden = false;
+}
+
+function hideNotice() {
+  $('#notice').hidden = true;
+}
+
+async function api(path, options) {
+  let res;
+  try {
+    res = await fetch(path, options);
+  } catch {
+    throw new Error('连不上编辑器服务，确认启动窗口还开着');
+  }
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    // 非 JSON 响应
+  }
+  if (!res.ok) {
+    const err = new Error(data.error || `请求失败（${res.status}）`);
+    err.log = data.log || '';
+    throw err;
+  }
+  return data;
+}
+
+function isDirty() {
+  return editor.value !== state.saved;
+}
+
+function updateDirty() {
+  const dirty = isDirty();
+  $('#dirtyBadge').hidden = !dirty;
+  const name = state.file ? (state.title || state.file) : '博客编辑器';
+  document.title = (dirty ? '● ' : '') + name + ' · 编辑器';
+}
+
+function renderList() {
+  postList.innerHTML = '';
+  for (const post of state.posts) {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'post-item' + (post.file === state.file ? ' active' : '');
+
+    const title = document.createElement('span');
+    title.className = 'post-title';
+    title.textContent = post.title;
+
+    const date = document.createElement('span');
+    date.className = 'post-date';
+    date.textContent = (post.date || '').slice(0, 10);
+
+    btn.append(title, date);
+    btn.addEventListener('click', () => openPost(post.file));
+    li.append(btn);
+    postList.append(li);
+  }
+}
+
+async function loadPosts(silent = false) {
+  try {
+    const data = await api('/api/posts');
+    state.posts = data.posts || [];
+    renderList();
+  } catch (err) {
+    if (!silent) showNotice(err.message);
+  }
+}
+
+function setPreview(abbrlink) {
+  state.abbrlink = abbrlink || null;
+  const open = $('#openPreview');
+  if (!abbrlink) {
+    preview.src = 'about:blank';
+    $('#previewUrl').textContent = '';
+    open.hidden = true;
+    return;
+  }
+  const url = `/posts/${abbrlink}/`;
+  $('#previewUrl').textContent = url;
+  open.href = url;
+  open.hidden = false;
+  preview.src = `${url}?t=${Date.now()}`;
+}
+
+async function openPost(file, force = false) {
+  if (!force && isDirty() && !confirm('当前文章有未保存的改动，确定切换吗？')) return;
+  setStatus('读取中…');
+  try {
+    const data = await api('/api/post?file=' + encodeURIComponent(file));
+    state.file = data.file;
+    state.title = data.title;
+    state.abbrlink = data.abbrlink;
+    editor.value = data.content;
+    state.saved = data.content;
+    localStorage.setItem('blog-editor-last', data.file);
+    $('#curTitle').textContent = data.title;
+    updateDirty();
+    setPreview(data.abbrlink);
+    renderList();
+    hideNotice();
+    setStatus(`已打开 source/_posts/${data.file}`);
+  } catch (err) {
+    showNotice(err.message);
+    setStatus('打开失败');
+  }
+}
+
+async function savePost() {
+  if (!state.file) {
+    setStatus('先打开或新建一篇文章');
+    return false;
+  }
+  if (state.saving) return false;
+  state.saving = true;
+  $('#btnSave').disabled = true;
+  setStatus('保存中，正在重新构建预览…');
+  try {
+    const content = editor.value;
+    const data = await api('/api/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file: state.file, content }),
+    });
+    if (typeof data.content === 'string' && data.content !== editor.value) {
+      const pos = editor.selectionStart;
+      editor.value = data.content;
+      editor.setSelectionRange(pos, pos);
+    }
+    state.saved = editor.value;
+    state.abbrlink = data.abbrlink || state.abbrlink;
+    if (data.post) {
+      state.title = data.post.title;
+      $('#curTitle').textContent = data.post.title;
+    }
+    updateDirty();
+    setPreview(state.abbrlink);
+    hideNotice();
+    setStatus(`已保存，预览已更新${data.buildMs ? `（${data.buildMs}ms）` : ''}`);
+    await loadPosts(true);
+    renderList();
+    return true;
+  } catch (err) {
+    showNotice(err.message + (err.log ? '\n\n' + err.log : ''));
+    setStatus('保存失败，看上方错误');
+    return false;
+  } finally {
+    state.saving = false;
+    $('#btnSave').disabled = false;
+  }
+}
+
+function insertAtCursor(text) {
+  const start = editor.selectionStart ?? editor.value.length;
+  const end = editor.selectionEnd ?? start;
+  const before = editor.value.slice(0, start);
+  const after = editor.value.slice(end);
+  editor.value = before + text + after;
+  const pos = start + text.length;
+  editor.focus();
+  editor.setSelectionRange(pos, pos);
+  updateDirty();
+}
+
+async function uploadFiles(files) {
+  if (!state.file) {
+    showNotice('先打开或新建一篇文章，再上传图片');
+    return;
+  }
+  const list = Array.from(files || []).filter((f) => {
+    const typeOk = f.type && f.type.startsWith('image/');
+    const nameOk = /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(f.name || '');
+    return typeOk || nameOk;
+  });
+  if (!list.length) return;
+
+  setStatus(`上传图片中（${list.length} 张）…`);
+  let snippet = '';
+  let okCount = 0;
+  for (const file of list) {
+    try {
+      const data = await api(
+        '/api/upload?file=' + encodeURIComponent(state.file) + '&name=' + encodeURIComponent(file.name || 'image.png'),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: file,
+        }
+      );
+      snippet += `\n![](${data.name})\n`;
+      okCount += 1;
+    } catch (err) {
+      showNotice('图片上传失败：' + err.message);
+    }
+  }
+  if (snippet) insertAtCursor(snippet);
+  if (okCount) {
+    updateDirty();
+    await savePost();
+  } else {
+    setStatus('没有上传成功的图片');
+  }
+}
+
+async function publish() {
+  if (state.publishing) return;
+  if (!state.file) {
+    setStatus('先打开一篇文章');
+    return;
+  }
+  if (isDirty()) {
+    const saved = await savePost();
+    if (!saved) return;
+  }
+  if (!confirm('提交当前改动并推送到 GitHub？\n推送后约 1 分钟线上生效。')) return;
+
+  state.publishing = true;
+  $('#btnPublish').disabled = true;
+  setStatus('发布中：git commit + push…');
+  try {
+    const data = await api('/api/publish', { method: 'POST' });
+    if (data.noChanges) {
+      setStatus(data.message || '没有需要发布的改动');
+      return;
+    }
+    showNotice((data.message || '已推送') + (data.log ? '\n\n' + data.log : ''), 'ok');
+    setStatus('已推送到 GitHub，约 1 分钟后线上更新');
+  } catch (err) {
+    showNotice(err.message + (err.log ? '\n\n' + err.log : ''));
+    setStatus('发布失败，看上方错误');
+  } finally {
+    state.publishing = false;
+    $('#btnPublish').disabled = false;
+  }
+}
+
+$('#btnSave').addEventListener('click', () => savePost());
+$('#btnReload').addEventListener('click', () => {
+  if (state.abbrlink) setPreview(state.abbrlink);
+  else setStatus('当前文章没有预览地址');
+});
+$('#btnUpload').addEventListener('click', () => {
+  if (!state.file) {
+    showNotice('先打开或新建一篇文章');
+    return;
+  }
+  fileInput.click();
+});
+fileInput.addEventListener('change', () => {
+  const files = fileInput.files;
+  fileInput.value = '';
+  uploadFiles(files);
+});
+$('#btnPublish').addEventListener('click', publish);
+$('#btnNew').addEventListener('click', () => {
+  if (isDirty() && !confirm('当前文章有未保存的改动，确定新建并离开吗？')) return;
+  newForm.hidden = false;
+  $('#newTitle').value = '';
+  $('#newSlug').value = '';
+  $('#newTitle').focus();
+});
+$('#btnCancelNew').addEventListener('click', () => {
+  newForm.hidden = true;
+});
+newForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const title = $('#newTitle').value.trim();
+  const slug = $('#newSlug').value.trim();
+  if (!title || !slug) return;
+  const btn = $('#btnCreate');
+  btn.disabled = true;
+  try {
+    const data = await api('/api/new', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, slug }),
+    });
+    newForm.hidden = true;
+    await loadPosts(true);
+    await openPost(data.file, true);
+    setStatus(`已新建 source/_posts/${data.file}，写完后点保存`);
+  } catch (err) {
+    showNotice(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+$('#noticeClose').addEventListener('click', hideNotice);
+
+editor.addEventListener('input', updateDirty);
+editor.addEventListener('keydown', (event) => {
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    insertAtCursor('  ');
+  }
+});
+window.addEventListener('keydown', (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    savePost();
+  }
+});
+window.addEventListener('beforeunload', (event) => {
+  if (isDirty()) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
+editor.addEventListener('paste', (event) => {
+  const files = event.clipboardData && event.clipboardData.files;
+  if (!files || !files.length) return;
+  const images = Array.from(files).filter((f) => f.type.startsWith('image/'));
+  if (images.length) {
+    event.preventDefault();
+    uploadFiles(images);
+  }
+});
+editor.addEventListener('dragover', (event) => event.preventDefault());
+editor.addEventListener('drop', (event) => {
+  if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length) {
+    event.preventDefault();
+    uploadFiles(event.dataTransfer.files);
+  }
+});
+
+(async function init() {
+  await loadPosts();
+  const last = localStorage.getItem('blog-editor-last');
+  const target = state.posts.find((p) => p.file === last) || state.posts[0];
+  if (target) {
+    await openPost(target.file, true);
+  } else {
+    $('#curTitle').textContent = '还没有文章';
+    setStatus('点左侧「＋ 新建」写第一篇');
+  }
+})();
+</script>
+</body>
+</html>
