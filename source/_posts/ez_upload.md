@@ -16,10 +16,10 @@ date: 2026-12-21 12:40:00
 
 ## 1. 上传测试
 
-- 先上传最简单的一句话木马，被 ban
+- 先上传最简单的一句话木马，`<` 被 ban，没有等效的替代方法
 - 页面没有文件包含入口，图片马也走不通
-- 抓包看检测方式，文件内容以原始二进制流提交
-- 换思路，上传 `.htaccess` 改当前目录的 PHP 配置
+- 抓包看检测方式，文件内容以原始二进制流提交，没有可利用的点
+- 换思路，上传 `.htaccess` 改当前目录的 PHP 配置，以base64编码的形式去读文本马
 
 ## 2. .htaccess 配置
 
@@ -72,6 +72,6 @@ file "php://filter/convert.base64-decode/resource=shell.txt"
 
 - 官方 wp 用 `AddType` 是冗余的：题目不拦 `.php` 后缀，木马直接存成 `.php` 也会被 `auto_prepend_file` 包含执行，不需要 `AddType`，实测跑通
 - `data://` 写一次性木马失败：`allow_url_include=0`
-- `.htaccess` 只能改目录级 `php_value`，改不了 `system` 级配置
+- `.htaccess` 只能改目录级 `php_value`，改不了 `system` 级配置，所以无法将 `allow_url_include=0` 改为 1
 - `php://filter` 是 PHP 内部流过滤器，包含本地文件，不受 `allow_url_include` 影响
 - `allow_url_fopen` 关闭影响 `data`/`http`/`https`/`ftp`，`file`/`php`/`zip` 不受影响
