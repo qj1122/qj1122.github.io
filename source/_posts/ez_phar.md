@@ -66,7 +66,7 @@ open('shell.gif', 'wb').write(out)
 - 回显失败不影响：打开归档时 metadata 已经反序列化，请求结束触发 `Cache::__destruct`，把木马写到 `uploads/shell.php`
 - 访问 `/uploads/shell.php` 得到 flag
 
-## 4. 条件竞争
+## 4. 条件竞争（方法二）
 
 - `upload.php` 先把文件移动到 `uploads/` 再做 `getimagesize`；不合法也不是立即删除，而是 `usleep(500000)` 后才 `unlink`
 - 含 `__HALT_COMPILER` 的标准 phar 会被判非法，但文件落盘后仍有约 0.5 秒存在于 `uploads/`
