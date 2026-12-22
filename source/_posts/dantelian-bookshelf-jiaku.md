@@ -191,12 +191,5 @@ print(name)
 
 - 跑出 flag：
 
-```text
-SYC{a496d0a0-ebfe-415a-8dbd-8846e5feb269}
-```
-
-![盲注脚本跑出 flag](01-blind-flag.png)
-
-拿到 flag
 
 `SYC{a496d0a0-ebfe-415a-8dbd-8846e5feb269}`
