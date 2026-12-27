@@ -27,7 +27,7 @@ date: 2026-12-20 21:35:00
 - 没有 `unserialize` 入口，走 phar 元数据反序列化：`phar://` 打开归档时解析 metadata，请求结束时触发 `Cache::__destruct`
 - 让 `Cache->driver` 指向 `FileDriver`，`path` 写 `uploads/shell.php`，`data` 写 ``<?= `cat /flag` ?>``
 - 标准 phar 的 stub 必须包含 `<?php __HALT_COMPILER(); ?>`，题目 WAF 匹配这个串，上传后被判非法并删除
-- 实测纯 GIF 后追加 `<?php echo 1; ?>` 能“上传成功”，追加 `<?php __HALT_COMPILER(); ?>` 就返回“不是合法图片，已删除”
+- 纯 GIF 后追加 `<?php echo 1; ?>` 能“上传成功”，追加 `<?php __HALT_COMPILER(); ?>` 就返回“不是合法图片，已删除”
 - 改用 TAR 格式 phar：没有 stub，metadata 放在归档内 `.phar/.metadata.bin`，文件里不出现 `__HALT_COMPILER`
 - tar 头 512 字节，0–99 是文件名，148–155 是校验和；把第一个头块的文件名位置改成 GIF 头（`GIF89a` + 1×1 宽高），再按 8 个空格重算校验和
 - 改完的文件既满足前 3 字节 `GIF` 和 `getimagesize`，又保留 tar 布局，`phar://` 仍能识别
@@ -98,7 +98,7 @@ rename($out, __DIR__ . '/race_std.gif');
 ```
 
 - 运行 `php -d phar.readonly=0 gen_race.php` 生成 `race_std.gif`，上传的就是它
-- 实测上传请求总耗时约 0.69s，约 0.40s 时从首页拿到新文件名并完成触发；上传返回“不是合法图片，已删除”后，访问 `/uploads/race.php` 成功拿到 flag
+- 上传的同时轮询首页，从 `glob('uploads/*')` 的回显里拿到新文件名，在删除前请求 `phar://uploads/<name>.gif`；上传返回“不是合法图片，已删除”后，访问 `/uploads/race.php` 成功拿到 flag
 - 这时上传的 GIF 已被删除，再下载返回 404
 - 这条路要抢 0.5 秒窗口；TAR phar 本身是合法图片会一直保留，触发更稳
 

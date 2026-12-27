@@ -70,7 +70,7 @@ file "php://filter/convert.base64-decode/resource=shell.txt"
 
 ## 4. 补充
 
-- 官方 wp 用 `AddType` 是冗余的：题目不拦 `.php` 后缀，木马直接存成 `.php` 也会被 `auto_prepend_file` 包含执行，不需要 `AddType`，实测跑通
+- 官方 wp 用 `AddType` 是冗余的：题目不拦 `.php` 后缀，木马直接存成 `.php` 也会被 `auto_prepend_file` 包含执行，不需要 `AddType`，已验证可行
 - `data://` 写一次性木马失败：`allow_url_include=0`
 - `.htaccess` 只能改目录级 `php_value`，改不了 `system` 级配置，所以无法将 `allow_url_include=0` 改为 1
 - `php://filter` 是 PHP 内部流过滤器，包含本地文件，不受 `allow_url_include` 影响

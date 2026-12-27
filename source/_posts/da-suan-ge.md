@@ -82,7 +82,7 @@ eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IjEiLCJ1aWQiOjEsImlhdCI6MTc
 - 把本地存储的 token 改成新 token，刷新页面进入管理员后台
 - 响应体里有 `"consoleScript":"/api/admin/console-script"`，对应前端识别出管理员后动态加载的 JS 代码
 - 带 token 访问这段 JS，发现一个没有用到的参数 `gta6_play`；五个游戏中只有 `gta6` 的属性值是 `false`，猜测要把它改成 `true`
-- 抓包点锁定的 `gta6`，发现是向 `launch` 发送请求，载荷为 `{"game":"gta6","settings":{"quality":"ultra"}}`
+- 抓包点击锁定的 `gta6`，发现是向 `launch` 发送请求，载荷为 `{"game":"gta6","settings":{"quality":"ultra"}}`
 - 直接在 `settings` 里加 `gta6_play=true`，返回“GTA6 专属游玩权限只能由大蒜哥的服务器签发”，提示往对象的原型上找
 - 用原型链污染把 `gta6_play=true` 注入当前对象的原型，检查权限时沿原型链就能取到：
 
@@ -98,7 +98,9 @@ eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IjEiLCJ1aWQiOjEsImlhdCI6MTc
 }
 ```
 
-- **原理**：后端合并 `settings` 时把 `__proto__` 当普通键递归处理，污染了 `Object.prototype`；后续检查 `gta6_play` 时对象自身没有这个属性，沿原型链找到 `true`，绕过权限校验
+- **原理**
+  - 后端合并 `settings` 时把 `__proto__` 当普通键递归处理，污染 `Object.prototype`
+  - 检查 `gta6_play` 时对象自身没有该属性，沿原型链取到 `true`，绕过权限校验
 
 拿到 flag
 

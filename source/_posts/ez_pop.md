@@ -31,7 +31,7 @@ date: 2026-12-20 20:55:00
 - `C::__invoke` 要求 `target` 有 `__call` 且没有 `method` 同名方法，调用 `$target->$method()`；`D` 没有 `noneed` 方法，触发 `D::__call`
 - `D::__call` 访问 `$this->next->{$this->property}`，读取 `E` 不存在的属性，触发 `E::__get`
 - `E::__get` 要求 `sink` 是 `F` 实例，把 `cmd` 赋给 `sink->flag_trigger`，触发 `F::__set`，执行 `system($cmd)`
-- 构造代码（类定义照抄题目源码）：
+- 构造代码（类定义沿用题目源码）：
 
 ```php
 $f = new F();
@@ -56,7 +56,7 @@ echo serialize($a);
 ```
 
 - `F::$flag_trigger` 是私有属性，类外赋不了值，序列化里保持默认 `N;`，执行时由 `E` 写进去
-- 直接 `serialize($a)` 的输出：`B` 属性个数为 1，私有属性键名也没带 `\0`，不能直接用
+- 直接 `serialize($a)` 的输出中 `B` 属性个数为 1，私有属性键名也没有 `\0`，不能直接用
 
 ![直接 serialize 的输出](01-serialize-payload.png)
 
@@ -78,7 +78,7 @@ O:1:"B":2:{s:6:"action";O:1:"C":2:{s:6:"target";O:1:"D":2:{s:4:"next";O:1:"E":2:
 - PHP 按声明长度读完 230 个 `hacker`，紧跟的 `";` 闭合 `user`，后面的 `s:4:"sign";O:1:"B":2:...}` 正好成为 `A` 的第 2 个属性
 - 原来自动生成的 `sign` 及其值变成尾部多余数据，被忽略；`sign` 参数随便传 `1`
 - GET 发送：`user` = 230 个 `admin` + `";s:4:"sign";` + `B` 对象串 + `}`，`sign=1`
-- 实测依次回显 `？！强强？！`、`666，还有第二关`、`马上就到了`、`还有一步`、`RCE:`，`__wakeup` 的提示没有出现
+- 依次回显 `？！强强？！`、`666，还有第二关`、`马上就到了`、`还有一步`、`RCE:`，`__wakeup` 的提示没有出现
 - 实例 `/flag` 内容末尾多一个 `}`（共 43 字节），原样输出为两个 `}`
 
 ![拿到 flag](02-get-flag.png)
