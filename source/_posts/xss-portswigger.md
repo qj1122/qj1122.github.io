@@ -23,11 +23,7 @@ date: 2026-12-27 20:24:00
 
 ## 3. 第三关
 
-- DOM 型无过滤；搜索结果与评论都经过实体编码后展示，服务端模板回显处无法注入
-- 查询动作的代码直接把 URL 参数拼进 `document.write`，存在注入点
-- 提前闭合 `document.write` 中的 `img` 标签，让后面的 `<script>` 逃逸出来
-- 真正的查询由后端完成，该函数只负责记录跟踪
-- F12 的“元素”面板可直接查看解析后的 DOM，对前端分析降噪明显
+- 前端查询源码：
 
 ```html
 <script>
@@ -40,6 +36,12 @@ date: 2026-12-27 20:24:00
     }
 </script>
 ```
+
+- DOM 型无过滤；搜索结果与评论都经过实体编码后展示，服务端模板回显处无法注入
+- 查询动作的代码直接把 URL 参数拼进 `document.write`，存在注入点
+- 提前闭合 `document.write` 中的 `img` 标签，让后面的 `<script>` 逃逸出来
+- 真正的查询由后端完成，该函数只负责记录跟踪
+- F12 的“元素”面板可直接查看解析后的 DOM，对前端分析降噪明显
 
 ## 4. 第四关
 
@@ -54,6 +56,17 @@ date: 2026-12-27 20:24:00
 
 ## 6. 第六关
 
+- 前端监听 `hashchange` 的源码：
+
+```html
+<script>
+    $(window).on('hashchange', function(){
+        var post = $('section.blog-list h2:contains(' + decodeURIComponent(window.location.hash.slice(1)) + ')');
+        if (post) post.get(0).scrollIntoView();
+    });
+</script>
+```
+
 - jQuery 选择器注入
 - 前端监听 `hashchange`，把 `#` 后的内容 URL 解码后拼进 jQuery 选择器，在 class 为 `blog-list` 的 section 中筛选 h2 文本包含该内容的项，并滚动到对应位置
 - 低版本 jQuery 遇到含 HTML 标签的字符串会当作 HTML 解析并创建 DOM 元素，而非纯选择器文本
@@ -66,15 +79,6 @@ date: 2026-12-27 20:24:00
 ```
 
 - 把 payload 放进攻击服务器，选择 deliver exploit to victim 即可
-
-```html
-<script>
-    $(window).on('hashchange', function(){
-        var post = $('section.blog-list h2:contains(' + decodeURIComponent(window.location.hash.slice(1)) + ')');
-        if (post) post.get(0).scrollIntoView();
-    });
-</script>
-```
 
 ## 7. 第七关
 
@@ -102,8 +106,7 @@ date: 2026-12-27 20:24:00
 
 ## 10. 第十关
 
-- 由查询库存页面源码获得：取 URL 参数 `storeId`，用 `document.write` 拼进下拉选项，无过滤
-- 先闭合 `select` 标签，再写事件属性，payload：`&storeId=</select><img src=null onerror=alert(1) >`
+- 查询库存页面的前端源码：
 
 ```html
 var stores = ["London","Paris","Milan"];
@@ -121,6 +124,9 @@ for(var i=0;i<stores.length;i++) {
 document.write('</select>');
 ```
 
+- 取 URL 参数 `storeId`，用 `document.write` 拼进下拉选项，无过滤
+- 先闭合 `select` 标签，再写事件属性，payload：`&storeId=</select><img src=null onerror=alert(1) >`
+
 ## 11. 第十一关
 
 - AngularJS 框架：`ng-app` 是启动标记，带有 `ng-app` 的节点会被框架接管做模板处理，`{{表达式}}` 为插值语法，自动计算并执行
@@ -136,11 +142,7 @@ document.write('</select>');
 
 ## 12. 第十二关
 
-- 反射型 DOM，输入被处理为 `search-results` 回显
-- 源码 `searchResults.js` 中，请求完成且状态码为 200 时，直接 `eval` 响应文本
-- 目标为获取响应体结构，再按结构构造闭合逃逸，注入执行语句
-- F12 网络面板中 `search-results?search=xx` 的响应为 `{"results":[],"searchTerm":"xx"}`，可知输入落在 `searchTerm` 的字符串值内
-- 逐字符测绘转义黑名单，发现反斜杠 `\` 本身未被转义，可用它逃逸字符串
+- 前端源码 `searchResults.js`：
 
 ```js
 function search(path) {
@@ -155,14 +157,15 @@ function search(path) {
     xhr.send();
 ```
 
+- 反射型 DOM，输入被处理为 `search-results` 回显
+- 请求完成且状态码为 200 时，直接 `eval` 响应文本
+- 目标为获取响应体结构，再按结构构造闭合逃逸，注入执行语句
+- F12 网络面板中 `search-results?search=xx` 的响应为 `{"results":[],"searchTerm":"xx"}`，可知输入落在 `searchTerm` 的字符串值内
+- 逐字符测绘转义黑名单，发现反斜杠 `\` 本身未被转义，可用它逃逸字符串
+
 ## 13. 第十三关
 
-- 存储型 DOM：评论页源码中，前端取回数据后调用 `JSON.parse(this.responseText)` 转为数组
-- `JSON.parse` 不同于 `eval`，只按 JSON 语法解析，不把内容当代码执行
-- 漏洞在 `escapeHTML`：用 `replace` 转义尖括号，但只替换第一次出现的 `<` 和 `>`
-- 后端同时对 `/` 做了实体编码，闭合标签不可行，改用 `img` 事件属性
-- 在 payload 前加一对空尖括号 `<>`，让第一次替换作用在空标签上，后面的真正标签不再被处理
-- payload：`<><img src=null onerror=alert(1)>`
+- 评论页前端源码：
 
 ```js
 function loadComments(postCommentPath) {
@@ -179,6 +182,13 @@ function loadComments(postCommentPath) {
         return html.replace('<', '&lt;').replace('>', '&gt;');
     }
 ```
+
+- 存储型 DOM：评论页源码中，前端取回数据后调用 `JSON.parse(this.responseText)` 转为数组
+- `JSON.parse` 不同于 `eval`，只按 JSON 语法解析，不把内容当代码执行
+- 漏洞在 `escapeHTML`：用 `replace` 转义尖括号，但只替换第一次出现的 `<` 和 `>`
+- 后端同时对 `/` 做了实体编码，闭合标签不可行，改用 `img` 事件属性
+- 在 payload 前加一对空尖括号 `<>`，让第一次替换作用在空标签上，后面的真正标签不再被处理
+- payload：`<><img src=null onerror=alert(1)>`
 
 ## 14. 第十四关
 
@@ -239,16 +249,18 @@ function loadComments(postCommentPath) {
 
 ## 18. 第十八关
 
-- 单引号与反斜杠都被转义，无法通过转义反斜杠闭合字符串
-- 常规输入后查看源码：`document.write` 处的输入经过编码，模板固定，只改变参数值，该处无法逃逸
-- 变量定义处直接取值且未过滤，输入被原样放进 `<script>` 内的 JS 字符串
-- 用 `</script>` 提前闭合脚本块，再开新的 `<script>`
-- payload：`</script><script>alert(1)</script>`
+- 变量定义处的前端源码：
 
 ```js
 var searchTerms = '<script>alert(1)</script>';
 document.write('<img src="/resources/images/tracker.gif?searchTerms='+encodeURIComponent(searchTerms)+'">');
 ```
+
+- 单引号与反斜杠都被转义，无法通过转义反斜杠闭合字符串
+- 常规输入后查看源码：`document.write` 处的输入经过编码，模板固定，只改变参数值，该处无法逃逸
+- 变量定义处直接取值且未过滤，输入被原样放进 `<script>` 内的 JS 字符串
+- 用 `</script>` 提前闭合脚本块，再开新的 `<script>`
+- payload：`</script><script>alert(1)</script>`
 
 ## 19. 第十九关
 
