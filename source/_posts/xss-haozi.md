@@ -87,7 +87,7 @@ type="image" src=null onerror
 - 过滤 `/<\/?[^>]+>/gi`，匹配任意开闭标签
 - 输入中不能出现 `>`，否则整段被匹配删除；payload 不写标签结尾的 `>`
 - 模板为 `<article>${input}</article>`，借用后面 `</article>` 的 `>` 结束 `img` 标签
-- 事件代码用引号包裹，属性值内允许出现空格与括号
+- 无引号属性值遇到空格、换行或 `>` 才算结束，所以事件代码加引号可以，在属性值后打空格也可以
 - **原理**
   - `<` 为标签开头，`\/?` 表示 `/` 出现 0 或 1 次，因此 `<` 与 `</` 都能匹配
   - `[^>]+` 匹配一个或多个非 `>` 字符，覆盖标签名与属性，最后以 `>` 结束
@@ -108,8 +108,8 @@ type="image" src=null onerror
 
 ## 10. 域名前缀校验
 
+- `.test` 是正则表达式对象的方法，用来测试字符串是否符合正则规则；这关用它限制输入的域名，但没有限制域名后面跟着的东西，依旧可以提前闭合逃逸
 - 用 `/^https?:\/\/www\.segmentfault\.com/` 对输入做 `test`，通过后拼接为 `<script src="${input}"></script>`
-- 正则只校验前缀，对域名之后的内容没有限制
 - 提前闭合 `src` 属性并结束当前标签，再接新的 `script`
 - payload：`http://www.segmentfault.com"></script><script>alert(1)</script>`
 
@@ -123,9 +123,8 @@ type="image" src=null onerror
 - 绕过方法：
   - 子域名后缀：域名从右往左解析，主机写成 `www.segmentfault.com.haozi.me`，实际请求的是 `haozi.me` 的 `/j.js`
   - `@` 用户信息：`@` 前是 userinfo，后面才是主机
-- 实测 `@` 形式失败：`http://` 的 `<script>` 在 HTTPS 页面中属于主动混合内容（Active Mixed Content），被浏览器直接拦截，与 `@` 无关
-- `http` 形式同样因混合内容失败
-- `www.segmentfault.com.xss.haozi.me` 失败：`xss.haozi.me` 是显式节点，回退时命中它，无法泛解析到靶场，子域名里不能带这一段
+- 实测 `http://` 失败：在 HTTPS 页面中加载 HTTP 的 `<script>` 属于主动混合内容（Active Mixed Content），现代 Chrome、Edge、Firefox 都会直接阻止；`@` 形式也因为同样的原因失败
+- `www.segmentfault.com.xss.haozi.me` 失败：回退时会命中 `xss.haozi.me` 这个显式节点，无法通过泛解析到靶场服务器，所以要把子域名先弄干净再进行后缀绕过
 - 成功 payload：`https://www.segmentfault.com.haozi.me/j.js`
 
 ![第十一关](12-level11.png)

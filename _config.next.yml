@@ -193,7 +193,8 @@ links:
 toc:
   enable: true
   # Automatically add list number to toc.
-  number: true
+  # 文章标题里已手写「1. xxx」，这里关掉自动编号，避免目录出现「1. 1. xxx」
+  number: false
   # If true, all words will placed on next lines if header width longer then sidebar width.
   wrap: true
   # 展开全部层级：安全笔记通常一二级标题就够，展开全部会很长，保持 false
