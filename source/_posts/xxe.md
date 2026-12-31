@@ -26,15 +26,18 @@ date: 2026-12-31 14:20:00
 
 ### 1.1 XML 与 HTML 的区别
 
-| 特性 | XML | HTML |
+| 对比项 | XML | HTML |
 | --- | --- | --- |
-| 标签闭合 | 必须严格闭合 | 可以省略、不闭合 |
-| 嵌套顺序 | 必须正确 | 出错时浏览器容错 |
-| 大小写 | 敏感 | 不敏感 |
-| 根元素 | 有且只有一个 | 可以有多个 |
-| 缩进与换行 | 可有可无 | 随意 |
-| 头部声明 | `<?xml version="1.0"?>` 可有可无 | `<!DOCTYPE html>` |
-| 用途 | 传输、存储结构化数据 | 展示页面 |
+| 设计目的 | 描述、传输和存储结构化数据，标签由使用者自定义 | 描述网页结构，标签和语义由 HTML 规范定义，由浏览器渲染 |
+| 语法要求 | 必须是格式良好的（well-formed）XML 文档，语法错误会导致解析失败 | 浏览器容错解析，遇到错误会自动纠正或忽略 |
+| 标签闭合 | 所有标签必须闭合，空元素用自闭合写法（如 `<br/>`） | 部分标签可省略结束标签（如 `<p>`、`<li>`），空元素只写开始标签（如 `<img>`、`<br>`） |
+| 嵌套 | 必须严格正确嵌套 | 规范要求正确嵌套，浏览器遇到嵌套错误会容错修复 |
+| 大小写 | 标签名、属性名区分大小写 | 标签名、属性名不区分大小写 |
+| 根元素 | 必须有且只有一个根元素 | 最终 DOM 只有一个 `html` 根元素；源码中的 `html`/`head`/`body` 可省略，由解析器补齐 |
+| 文本空白 | 文本节点中的空白原样保留，由应用决定如何处理 | 渲染时连续空白通常折叠成一个空格（`<pre>` 等元素除外） |
+| 开头声明 | XML 声明 `<?xml version="1.0"?>` 可选，省略时默认按 UTF-8 解析 | 通常写 `<!DOCTYPE html>` 触发标准模式，不写会进入怪异模式 |
+| 属性值 | 必须使用单引号或双引号 | 可以使用引号；值中不含空格等特殊字符时可省略引号 |
+| 自定义标签 | 标签名可任意自定义 | 标签由规范预定义，自定义元素需遵循 Web Components 规范 |
 
 ### 1.2 一个合法的 XML 文档
 
@@ -42,12 +45,12 @@ date: 2026-12-31 14:20:00
 <?xml version="1.0" encoding="utf-8"?>
 <root>
   <man>
-    <name>程咬金</name>
-    <age>2000</age>
+    <name>XXX</name>
+    <age>20</age>
   </man>
   <man>
-    <name>赵云</name>
-    <age>2021</age>
+    <name>YYY</name>
+    <age>21</age>
   </man>
 </root>
 ```
@@ -55,7 +58,7 @@ date: 2026-12-31 14:20:00
 - XML 声明 `<?xml version="1.0" encoding="utf-8"?>` 通常放第一行；`version` 必填，`encoding` 默认 UTF-8，`standalone` 可选
 - 一个根元素包含其他所有元素；元素可嵌套，也可以带属性，如 `<user id="1">admin</user>`
 - 文本里不能直接出现 `<` 和 `&`：`<` 写成 `&lt;`，`&` 写成 `&amp;`，或者整段放进 `<![CDATA[...]]>`
-- 注释 `<!-- 注释 -->`；处理指令 `<?target data?>`，`<?xml ...?>` 是特殊的处理指令
+- 注释 `<!-- 注释 -->`；处理指令 `<?target data?>`；`<?xml ...?>` 是 XML 声明，必须位于文档最开头
 - 合法 XML 不要求缩进和换行，解析器只看结构
 
 ### 1.3 实体引用与字符引用
@@ -81,12 +84,12 @@ $doc = new DOMDocument();
 $str = '<?xml version="1.0" encoding="utf-8"?>
 <root>
   <man>
-    <name>程咬金</name>
-    <age>2000</age>
+    <name>XXX</name>
+    <age>20</age>
   </man>
   <man>
-    <name>赵云</name>
-    <age>2021</age>
+    <name>YYY</name>
+    <age>21</age>
   </man>
 </root>';
 $doc->loadXML($str);
@@ -109,7 +112,7 @@ echo $doc->getElementsByTagName('name')->item(0)->nodeValue;
 
 - `load("1.xml")` 直接按文件路径/URL 加载；输入是字符串时用 `loadXML()`
 - `getElementsByTagName('name')` 取所有名为 `name` 的节点
-- `item(0)` 取第 0 个节点，也就是第一个 `name`（程咬金）；`item(1)` 才是赵云
+- `item(0)` 取第 0 个节点，也就是第一个 `name`（XXX）；`item(1)` 才是 YYY
 - `nodeValue` 取节点文本
 
 ### 2.3 SimpleXML 与 DOM 混合
@@ -326,8 +329,8 @@ Content-Type: application/xml; charset=utf-8
 </root>
 ```
 
-- 根元素名任意（`root`、`dazhuang` 都可以），但 DOCTYPE 名称最好与根元素一致
-- libxml2 对 DOCTYPE 名和根元素不一致比较宽容；换严格解析器可能报错，自己写 payload 时保持一致更稳
+- 根元素名任意（`root`、`dazhuang` 都可以），但按 XML 规范 `DOCTYPE` 名称应与根元素一致（有效性约束）
+- libxml2 的非验证解析对名称不一致比较宽容；严格校验会报错，自己写 payload 时保持一致更稳
 - `<!ENTITY ben SYSTEM "file:///etc/passwd">` 定义普通外部实体 `ben`
 - `<admin>&ben;</admin>` 引用实体，解析器读取 `/etc/passwd` 并把内容填进 `<admin>`
 - 后端 `$creds->admin` 再 `echo`，页面回显 passwd
@@ -581,7 +584,7 @@ Content-Type: application/xml; charset=utf-8
   - `parse="text"` 表示按纯文本包含；默认 `parse="xml"` 会当 XML 解析，`/etc/passwd` 不加 `parse="text"` 会报错
 - 和普通 XXE 的区别：不需要 `DOCTYPE` 和 `ENTITY`，所以 `DOCTYPE` 过滤拦不住；但需要后端实际处理 XInclude：
   - PHP 的 `DOMDocument::loadXML()` 不会自动处理，需要代码调用 `$dom->xinclude()`
-  - Java 需要 `DocumentBuilderFactory.setXIncludeAware(true)` 之类开启
+  - Java 的 XInclude 由 `DocumentBuilderFactory.setXIncludeAware` 控制（需确认解析器实际关闭/开启了它）
   - Python lxml 需要调用 `tree.xinclude()`
 - 靶场响应能读出 passwd，说明后端调用了 XInclude 处理
 
@@ -607,7 +610,7 @@ Content-Type: application/xml; charset=utf-8
 
 - `<?xml version="1.0" standalone="yes"?>`：XML 声明；`standalone="yes"` 只表示不依赖外部 DTD 子集，不是安全开关，也不阻止 `SYSTEM` 外部实体加载（本地验证仍会读文件）
 - `<!DOCTYPE svg [ <!ENTITY xxe SYSTEM "file:flag.txt"> ]>`：根元素 `svg`；定义外部实体 `xxe`，用 `file:` 读 `flag.txt`
-- `file:flag.txt` 是相对路径（相对于 PHP 进程工作目录）；实战写绝对路径，如 `file:///flag`、`file:///var/www/html/flag.txt`
+- `file:flag.txt` 是相对路径，按解析器的基准 URI 解析；实战写绝对路径，如 `file:///flag`、`file:///var/www/html/flag.txt`
 - `<svg width="500px" height="100px" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1">`：画布大小、SVG 命名空间、xlink 命名空间、SVG 版本
 - `<text font-family="Verdana" font-size="16" x="10" y="40">&xxe;</text>`：`<text>` 文字元素，`x`/`y` 是坐标；`&xxe;` 展开为 `flag.txt` 内容，作为文字画在画布上
 
@@ -677,32 +680,37 @@ Content-Type: application/xml; charset=utf-8
 
 ```php
 <?php
-// PHP < 8.0：显式关闭外部实体加载
-libxml_disable_entity_loader(true);
+// 解析不可信 XML 前：安装外部实体解析器，所有外部资源一律拒绝
+libxml_set_external_entity_loader(function () {
+    return null;
+});
 
-// 解析不可信 XML 时不传 LIBXML_NOENT / LIBXML_DTDLOAD
+// 不要传 LIBXML_NOENT / LIBXML_DTDLOAD / LIBXML_DTDVALID
 $dom = new DOMDocument();
 $dom->loadXML($xml, LIBXML_NONET);
 ```
 
-- 关键：不要用 `LIBXML_NOENT`（替换实体）和 `LIBXML_DTDLOAD`（加载外部 DTD）
-- `LIBXML_NONET` 禁止网络访问，但不能单独保证安全（本地 file 实体仍需其他配置），要配合不加载 DTD
-- PHP 8.0 起 `libxml_disable_entity_loader()` 已弃用，libxml2 默认不加载外部实体；显式传 `LIBXML_NOENT` 仍可能打开
+- 关键：不要用 `LIBXML_NOENT`（替换实体）、`LIBXML_DTDLOAD`（加载外部 DTD）、`LIBXML_DTDVALID`（DTD 校验），它们会重新打开外部资源解析
+- `libxml_set_external_entity_loader()` 的回调要 `return null` 才会拒绝外部实体；直接传 `null` 是恢复默认加载器，不等于禁用
+- PHP < 8.0 可配合 `libxml_disable_entity_loader(true)`；PHP 8.0 起该函数已弃用，libxml 2.9.0+ 默认禁用实体替换
+- `LIBXML_NONET` 只禁止网络访问，本地 `file://` 实体仍可能读取，不能单独当防线
+- libxml ≥ 2.13.0（PHP ≥ 8.4.0）可用 `LIBXML_NO_XXE` 常量显式禁止 XXE
 - 业务需要 DOCTYPE 时用白名单校验 DTD，不要放行任意 DTD
 
 ### 8.3 Java
 
 ```java
-DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+// import javax.xml.XMLConstants;
+DocumentBuilderFactory dbf = DocumentBuilderFactory.newDefaultInstance();
 dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-dbf.setFeature("http://xml.org/sax/features/external-general-entities", false);
-dbf.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-dbf.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+dbf.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
 dbf.setXIncludeAware(false);
 dbf.setExpandEntityReferences(false);
 ```
 
-- SAXParserFactory、XMLInputFactory、TransformerFactory、SchemaFactory、XPathFactory 等同样关闭 DTD/外部实体，不能只改一个工厂
+- 核心是 `disallow-doctype-decl=true`：直接拒绝 `DOCTYPE`，外部实体无从声明
+- SAXParserFactory 同样设置 `disallow-doctype-decl`；XMLInputFactory 设置 `SUPPORT_DTD=false` 和 `IS_SUPPORTING_EXTERNAL_ENTITIES=false`，并让 `XMLResolver` 直接抛异常
+- TransformerFactory、SchemaFactory 设置 `ACCESS_EXTERNAL_DTD`、`ACCESS_EXTERNAL_STYLESHEET`/`ACCESS_EXTERNAL_SCHEMA` 为空串；XPath 用加固后的解析器构建文档
 - 禁用 XInclude（`setXIncludeAware(false)`）防止走 6.2 的绕过
 
 ### 8.4 Python
@@ -719,7 +727,8 @@ parser = etree.XMLParser(
 root = etree.fromstring(data, parser)
 ```
 
-- 推荐用 `defusedxml`；标准库 `xml.etree.ElementTree` 默认不解析外部实体，但仍要注意所用库的版本和配置
+- 处理不可信 XML 优先用 `defusedxml` 替代标准库对应接口；不需要 DTD 时打开 `forbid_dtd=True`
+- 标准库解析器基于 Expat，Expat 本身默认不访问文件和网络；但自定义 handler 或更高层 API 仍可能引入外部资源访问，同时要保持 Python/Expat 为受支持版本，防实体膨胀等 DoS
 - 各语言库的默认值会随版本变化，最稳妥是显式关闭
 
 ### 8.5 .NET
