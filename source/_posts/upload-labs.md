@@ -1157,17 +1157,22 @@ if(!empty($_FILES['upload_file'])){
 }
 ```
 
-- 考察断裂数组：若文件名不是数组，就按点分割成数组；最后拼接时用「数组元素个数 - 1」作为下标，下标不存在会取到 NULL
-- 如果上传下标为 0 和 2 的数组元素，`count($file)` 是 2，`$file[2 - 1]` 即 `$file[1]` 不存在，取到空值，从而绕过
+- 考察断裂数组：若文件名不是数组，就按点分割成数组；校验用 `end($file)` 取末元素，拼接用 `reset($file)` 和 `$file[count($file) - 1]`，两处依据不一致
+- **原理**：`end()` / `reset()` 取的是数组按插入顺序的最后与最先元素（最后插入、最先插入），不看键名大小；`$file[count($file) - 1]` 则是按下标取
+  - 让插入顺序与下标错开，就能让校验拿到白名单后缀、拼接拿到想要的后缀
 
-- Burp 抓包把 `save_name` 改成数组：`save_name[0]=shell.php`、`save_name[2]=jpg`
+- 做法一：键留空洞。Burp 抓包把 `save_name` 改成数组：`save_name[0]=shell.php`、`save_name[2]=jpg`
 - 因为传的是数组，需要把 `save_name` 的数据类型改为数组，数组有多个值，要复制一份 `save_name` 字段依次填入
 
 ![Burp 构造 save_name 数组](pass21-burp-array.png)
 
-- `end($file)` 取到 `jpg` 通过白名单；`$file[count($file) - 1]` 得到 NULL
-- 拼接结果是 `shell.php.`，Windows 去掉末尾点落盘为 `shell.php`
-- 访问后命令执行成功
+- `count($file)` 为 2，`end($file)` 取到 `jpg` 通过白名单；`$file[2 - 1]` 即 `$file[1]` 不存在，得到 NULL
+- 拼接结果是 `shell.php.`，Windows 去掉末尾点落盘为 `shell.php`，访问后命令执行成功
+
+- 做法二：改插入顺序。先传 `save_name[1]=shell.php`，再传 `save_name[0]=jpg`
+- 插入顺序是 `1 => shell.php`、`0 => jpg`，`end($file)` 取到最后插入的 `jpg` 通过白名单，`reset($file)` 取最先插入的 `shell.php`
+- `count($file) - 1` 为 1，`$file[1]` 取下标的 `shell.php`，拼接得 `shell.php.shell.php`
+- 最后一个后缀仍是 `.php`，Apache 按 PHP 解析，访问执行
 
 ## 7. 附：.htaccess 与 .user.ini
 
