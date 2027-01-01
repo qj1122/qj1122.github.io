@@ -229,25 +229,37 @@ if (!in_array($file_ext, $deny_ext)) {
 
 - 源码：
 
-![Pass 6 源码](pass06-source.png)
-
-- 保存名被强制改成「时间戳 + 随机数 + 后缀」，原本拿 `.php` 当文件末尾后缀的点包裹法失效
-- 但源码删掉了 `strtolower()`；黑名单里虽然列了 `.pHp` 等部分混合大小写，但没有列全，用黑名单中没有的写法（如 `.PHP`）绕过
-
 ```php
-$file_name = $_FILES['upload_file']['name'];
-$file_name = deldot($file_name);
-$file_ext = strrchr($file_name, '.');
-// 没有 strtolower($file_ext)
-$file_ext = str_ireplace('::$DATA', '', $file_ext);
-$file_ext = trim($file_ext);
-if (!in_array($file_ext, $deny_ext)) {
-    $img_path = UPLOAD_PATH.'/'.date("YmdHis").rand(1000, 9999).$file_ext;
-    if (move_uploaded_file($temp_file, $img_path)) {
-        $is_upload = true;
+$is_upload = false;
+$msg = null;
+if (isset($_POST['submit'])) {
+    if (file_exists(UPLOAD_PATH)) {
+        $deny_ext = array(".php",".php5",".php4",".php3",".php2",".html",".htm",".phtml",".pht",".pHp",".pHp5",".pHp4",".pHp3",".pHp2",".Html",".Htm",".pHtml",".jsp",".jspa",".jspx",".jsw",".jsv",".jspf",".jtml",".jSp",".jSpx",".jSpa",".jSw",".jSv",".jSpf",".jHtml",".asp",".aspx",".asa",".asax",".ascx",".ashx",".asmx",".cer",".aSp",".aSpx",".aSa",".aSax",".aScx",".aShx",".aSmx",".cEr",".sWf",".swf",".htaccess",".ini");
+        $file_name = trim($_FILES['upload_file']['name']);
+        $file_name = deldot($file_name);//删除文件名末尾的点
+        $file_ext = strrchr($file_name, '.');
+        $file_ext = str_ireplace('::$DATA', '', $file_ext);//去除字符串::$DATA
+        $file_ext = trim($file_ext); //首尾去空
+
+        if (!in_array($file_ext, $deny_ext)) {
+            $temp_file = $_FILES['upload_file']['tmp_name'];
+            $img_path = UPLOAD_PATH.'/'.date("YmdHis").rand(1000,9999).$file_ext;
+            if (move_uploaded_file($temp_file, $img_path)) {
+                $is_upload = true;
+            } else {
+                $msg = '上传出错！';
+            }
+        } else {
+            $msg = '此文件类型不允许上传！';
+        }
+    } else {
+        $msg = UPLOAD_PATH . '文件夹不存在,请手工创建！';
     }
 }
 ```
+
+- 保存名被强制改成「时间戳 + 随机数 + 后缀」，原本拿 `.php` 当文件末尾后缀的点包裹法失效
+- 但源码删掉了 `strtolower()`；黑名单里虽然列了 `.pHp` 等部分混合大小写，但没有列全，用黑名单中没有的写法（如 `.PHP`）绕过
 
 - 上传成功，但文件被重命名，需要到 Network 响应里找新文件名
 
@@ -263,7 +275,34 @@ if (!in_array($file_ext, $deny_ext)) {
 
 - 源码：
 
-![Pass 7 源码](pass07-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if (isset($_POST['submit'])) {
+    if (file_exists(UPLOAD_PATH)) {
+        $deny_ext = array(".php",".php5",".php4",".php3",".php2",".html",".htm",".phtml",".pht",".pHp",".pHp5",".pHp4",".pHp3",".pHp2",".Html",".Htm",".pHtml",".jsp",".jspa",".jspx",".jsw",".jsv",".jspf",".jtml",".jSp",".jSpx",".jSpa",".jSw",".jSv",".jSpf",".jHtml",".asp",".aspx",".asa",".asax",".ascx",".ashx",".asmx",".cer",".aSp",".aSpx",".aSa",".aSax",".aScx",".aShx",".aSmx",".cEr",".sWf",".swf",".htaccess",".ini");
+        $file_name = $_FILES['upload_file']['name'];
+        $file_name = deldot($file_name);//删除文件名末尾的点
+        $file_ext = strrchr($file_name, '.');
+        $file_ext = strtolower($file_ext); //转换为小写
+        $file_ext = str_ireplace('::$DATA', '', $file_ext);//去除字符串::$DATA
+        
+        if (!in_array($file_ext, $deny_ext)) {
+            $temp_file = $_FILES['upload_file']['tmp_name'];
+            $img_path = UPLOAD_PATH.'/'.date("YmdHis").rand(1000,9999).$file_ext;
+            if (move_uploaded_file($temp_file,$img_path)) {
+                $is_upload = true;
+            } else {
+                $msg = '上传出错！';
+            }
+        } else {
+            $msg = '此文件不允许上传';
+        }
+    } else {
+        $msg = UPLOAD_PATH . '文件夹不存在,请手工创建！';
+    }
+}
+```
 
 - 少了 `trim()`，后缀取到的是带末尾空格的 `.php `，不在黑名单
 - Burp 改包，把 `filename` 改成 `shell.php `，末尾加一个空格
@@ -276,7 +315,34 @@ if (!in_array($file_ext, $deny_ext)) {
 
 - 源码：
 
-![Pass 8 源码](pass08-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if (isset($_POST['submit'])) {
+    if (file_exists(UPLOAD_PATH)) {
+        $deny_ext = array(".php",".php5",".php4",".php3",".php2",".html",".htm",".phtml",".pht",".pHp",".pHp5",".pHp4",".pHp3",".pHp2",".Html",".Htm",".pHtml",".jsp",".jspa",".jspx",".jsw",".jsv",".jspf",".jtml",".jSp",".jSpx",".jSpa",".jSw",".jSv",".jSpf",".jHtml",".asp",".aspx",".asa",".asax",".ascx",".ashx",".asmx",".cer",".aSp",".aSpx",".aSa",".aSax",".aScx",".aShx",".aSmx",".cEr",".sWf",".swf",".htaccess",".ini");
+        $file_name = trim($_FILES['upload_file']['name']);
+        $file_ext = strrchr($file_name, '.');
+        $file_ext = strtolower($file_ext); //转换为小写
+        $file_ext = str_ireplace('::$DATA', '', $file_ext);//去除字符串::$DATA
+        $file_ext = trim($file_ext); //首尾去空
+        
+        if (!in_array($file_ext, $deny_ext)) {
+            $temp_file = $_FILES['upload_file']['tmp_name'];
+            $img_path = UPLOAD_PATH.'/'.$file_name;
+            if (move_uploaded_file($temp_file, $img_path)) {
+                $is_upload = true;
+            } else {
+                $msg = '上传出错！';
+            }
+        } else {
+            $msg = '此文件类型不允许上传！';
+        }
+    } else {
+        $msg = UPLOAD_PATH . '文件夹不存在,请手工创建！';
+    }
+}
+```
 
 - 没有 `deldot()` 去除末尾的点，`strrchr($file_name, '.')` 对 `shell.php.` 取到最后一个点，后缀是 `.`，不在黑名单
 - Burp 改包，`filename` 改成 `shell.php.`
@@ -289,7 +355,34 @@ if (!in_array($file_ext, $deny_ext)) {
 
 - 源码：
 
-![Pass 9 源码](pass09-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if (isset($_POST['submit'])) {
+    if (file_exists(UPLOAD_PATH)) {
+        $deny_ext = array(".php",".php5",".php4",".php3",".php2",".html",".htm",".phtml",".pht",".pHp",".pHp5",".pHp4",".pHp3",".pHp2",".Html",".Htm",".pHtml",".jsp",".jspa",".jspx",".jsw",".jsv",".jspf",".jtml",".jSp",".jSpx",".jSpa",".jSw",".jSv",".jSpf",".jHtml",".asp",".aspx",".asa",".asax",".ascx",".ashx",".asmx",".cer",".aSp",".aSpx",".aSa",".aSax",".aScx",".aShx",".aSmx",".cEr",".sWf",".swf",".htaccess",".ini");
+        $file_name = trim($_FILES['upload_file']['name']);
+        $file_name = deldot($file_name);//删除文件名末尾的点
+        $file_ext = strrchr($file_name, '.');
+        $file_ext = strtolower($file_ext); //转换为小写
+        $file_ext = trim($file_ext); //首尾去空
+        
+        if (!in_array($file_ext, $deny_ext)) {
+            $temp_file = $_FILES['upload_file']['tmp_name'];
+            $img_path = UPLOAD_PATH.'/'.date("YmdHis").rand(1000,9999).$file_ext;
+            if (move_uploaded_file($temp_file, $img_path)) {
+                $is_upload = true;
+            } else {
+                $msg = '上传出错！';
+            }
+        } else {
+            $msg = '此文件类型不允许上传！';
+        }
+    } else {
+        $msg = UPLOAD_PATH . '文件夹不存在,请手工创建！';
+    }
+}
+```
 
 - 没有 `str_ireplace('::$DATA', '', $file_ext)`，`shell.php::$DATA` 的后缀是 `.php::$DATA`，不在黑名单
 - 备用数据流（ADS）：
@@ -307,7 +400,35 @@ if (!in_array($file_ext, $deny_ext)) {
 
 - 源码：
 
-![Pass 10 源码](pass10-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if (isset($_POST['submit'])) {
+    if (file_exists(UPLOAD_PATH)) {
+        $deny_ext = array(".php",".php5",".php4",".php3",".php2",".html",".htm",".phtml",".pht",".pHp",".pHp5",".pHp4",".pHp3",".pHp2",".Html",".Htm",".pHtml",".jsp",".jspa",".jspx",".jsw",".jsv",".jspf",".jtml",".jSp",".jSpx",".jSpa",".jSw",".jSv",".jSpf",".jHtml",".asp",".aspx",".asa",".asax",".ascx",".ashx",".asmx",".cer",".aSp",".aSpx",".aSa",".aSax",".aScx",".aShx",".aSmx",".cEr",".sWf",".swf",".htaccess",".ini");
+        $file_name = trim($_FILES['upload_file']['name']);
+        $file_name = deldot($file_name);//删除文件名末尾的点
+        $file_ext = strrchr($file_name, '.');
+        $file_ext = strtolower($file_ext); //转换为小写
+        $file_ext = str_ireplace('::$DATA', '', $file_ext);//去除字符串::$DATA
+        $file_ext = trim($file_ext); //首尾去空
+        
+        if (!in_array($file_ext, $deny_ext)) {
+            $temp_file = $_FILES['upload_file']['tmp_name'];
+            $img_path = UPLOAD_PATH.'/'.$file_name;
+            if (move_uploaded_file($temp_file, $img_path)) {
+                $is_upload = true;
+            } else {
+                $msg = '上传出错！';
+            }
+        } else {
+            $msg = '此文件类型不允许上传！';
+        }
+    } else {
+        $msg = UPLOAD_PATH . '文件夹不存在,请手工创建！';
+    }
+}
+```
 
 - 过滤逻辑与 Pass 4 基本一致，同样只检测一次
 - 两种方法都可行：上传 `.htaccess`，或者用点空格 `shell.php. .`
@@ -317,22 +438,31 @@ if (!in_array($file_ext, $deny_ext)) {
 
 - 源码：
 
-![Pass 11 源码](pass11-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if (isset($_POST['submit'])) {
+    if (file_exists(UPLOAD_PATH)) {
+        $deny_ext = array("php","php5","php4","php3","php2","html","htm","phtml","pht","jsp","jspa","jspx","jsw","jsv","jspf","jtml","asp","aspx","asa","asax","ascx","ashx","asmx","cer","swf","htaccess","ini");
+
+        $file_name = trim($_FILES['upload_file']['name']);
+        $file_name = str_ireplace($deny_ext,"", $file_name);
+        $temp_file = $_FILES['upload_file']['tmp_name'];
+        $img_path = UPLOAD_PATH.'/'.$file_name;        
+        if (move_uploaded_file($temp_file, $img_path)) {
+            $is_upload = true;
+        } else {
+            $msg = '上传出错！';
+        }
+    } else {
+        $msg = UPLOAD_PATH . '文件夹不存在,请手工创建！';
+    }
+}
+```
 
 - 文件名转小写后，用 `str_ireplace($deny_ext, "", $file_name)` 把黑名单里的后缀词从文件名中删除
 - `str_ireplace` 不区分大小写，但只替换一轮、不递归检查
 - 传 `shell.pphphp`：第一次匹配删掉中间的 `php`，得到 `shell.php`，放行并落盘
-
-```php
-$deny_ext = array("php", "php5", "php4", "php3", "php2", "html", "htm", "phtml", "pht", "jsp", "jspa", "jspx", "jsw", "jsv", "jspf", "jtml", "asp", "aspx", "asa", "asax", "ascx", "ashx", "asmx", "cer", "swf", "htaccess");
-$file_name = trim($_FILES['upload_file']['name']);
-$file_name = str_ireplace($deny_ext, "", $file_name);
-$temp_file = $_FILES['upload_file']['tmp_name'];
-$img_path = UPLOAD_PATH.'/'.$file_name;
-if (move_uploaded_file($temp_file, $img_path)) {
-    $is_upload = true;
-}
-```
 
 - 上传后访问 `shell.php`，命令执行成功
 
@@ -342,21 +472,28 @@ if (move_uploaded_file($temp_file, $img_path)) {
 
 - 源码：
 
-![Pass 12 源码](pass12-source.png)
-
-- 使用白名单，只允许 `jpg/png/gif`，改后缀行不通；但这关的保存路径 `save_path` 来自 GET，可控
-
 ```php
-$ext_arr = array('jpg', 'png', 'gif');
-$file_ext = substr($_FILES['upload_file']['name'], strrpos($_FILES['upload_file']['name'], ".") + 1);
-if (in_array($file_ext, $ext_arr)) {
-    $temp_file = $_FILES['upload_file']['tmp_name'];
-    $img_path = $_GET['save_path']."/".rand(10, 99).date("YmdHis").".".$file_ext;
-    if (move_uploaded_file($temp_file, $img_path)) {
-        $is_upload = true;
+$is_upload = false;
+$msg = null;
+if(isset($_POST['submit'])){
+    $ext_arr = array('jpg','png','gif');
+    $file_ext = substr($_FILES['upload_file']['name'],strrpos($_FILES['upload_file']['name'],".")+1);
+    if(in_array($file_ext,$ext_arr)){
+        $temp_file = $_FILES['upload_file']['tmp_name'];
+        $img_path = $_GET['save_path']."/".rand(10, 99).date("YmdHis").".".$file_ext;
+
+        if(move_uploaded_file($temp_file,$img_path)){
+            $is_upload = true;
+        } else {
+            $msg = '上传出错！';
+        }
+    } else{
+        $msg = "只允许上传.jpg|.png|.gif类型文件！";
     }
 }
 ```
+
+- 使用白名单，只允许 `jpg/png/gif`，改后缀行不通；但这关的保存路径 `save_path` 来自 GET，可控
 
 - 最终保存路径 = 传入的 `save_path` + `/` + 随机名 + 后缀
 - 00 截断（空字节截断）：`\0` 经 URL 编码是 `%00`，代表字符串结束标记
@@ -375,7 +512,26 @@ if (in_array($file_ext, $ext_arr)) {
 
 - 源码：
 
-![Pass 13 源码](pass13-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if(isset($_POST['submit'])){
+    $ext_arr = array('jpg','png','gif');
+    $file_ext = substr($_FILES['upload_file']['name'],strrpos($_FILES['upload_file']['name'],".")+1);
+    if(in_array($file_ext,$ext_arr)){
+        $temp_file = $_FILES['upload_file']['tmp_name'];
+        $img_path = $_POST['save_path']."/".rand(10, 99).date("YmdHis").".".$file_ext;
+
+        if(move_uploaded_file($temp_file,$img_path)){
+            $is_upload = true;
+        } else {
+            $msg = "上传失败";
+        }
+    } else {
+        $msg = "只允许上传.jpg|.png|.gif类型文件！";
+    }
+}
+```
 
 - 与 Pass 12 相同，只是可控的 `save_path` 从 GET 变成 POST
 - GET 与 POST 的区别：GET 里写 `%00` 会被浏览器自动解码成空字节 `0x00`；POST 的 `multipart/form-data` 字段不会自动解码，`%00` 只是三个普通字符
@@ -400,23 +556,46 @@ if (in_array($file_ext, $ext_arr)) {
 
 - 源码：
 
-![Pass 14 源码](pass14-source.png)
-
 ```php
 function getReailFileType($filename){
-    $file = fopen($filename, "rb");        // 以二进制打开
-    $bin = fread($file, 2);                // 只读前 2 个字节
+    $file = fopen($filename, "rb");
+    $bin = fread($file, 2); //只读2字节
     fclose($file);
-    $strInfo = @unpack("C2chars", $bin);   // 解包成两个字符
-    $typeCode = intval($strInfo['chars1'].$strInfo['chars2']); // 拼接成整数
-    $fileType = '';
-    switch($typeCode){                     // 按整数匹配文件类型
-        case 255216: $fileType = 'jpg'; break; // FF D8
-        case 13780:  $fileType = 'png'; break; // 89 50
-        case 7173:   $fileType = 'gif'; break; // 47 49
-        default:     $fileType = 'unknown';
+    $strInfo = @unpack("C2chars", $bin);    
+    $typeCode = intval($strInfo['chars1'].$strInfo['chars2']);    
+    $fileType = '';    
+    switch($typeCode){      
+        case 255216:            
+            $fileType = 'jpg';
+            break;
+        case 13780:            
+            $fileType = 'png';
+            break;        
+        case 7173:            
+            $fileType = 'gif';
+            break;
+        default:            
+            $fileType = 'unknown';
+        }    
+        return $fileType;
+}
+
+$is_upload = false;
+$msg = null;
+if(isset($_POST['submit'])){
+    $temp_file = $_FILES['upload_file']['tmp_name'];
+    $file_type = getReailFileType($temp_file);
+
+    if($file_type == 'unknown'){
+        $msg = "文件未知，上传失败！";
+    }else{
+        $img_path = UPLOAD_PATH."/".rand(10, 99).date("YmdHis").".".$file_type;
+        if(move_uploaded_file($temp_file,$img_path)){
+            $is_upload = true;
+        } else {
+            $msg = "上传出错！";
+        }
     }
-    return $fileType;
 }
 ```
 
@@ -462,43 +641,81 @@ function getReailFileType($filename){
 
 - 源码：
 
-![Pass 15 源码](pass15-source.png)
-
-- 新函数 `getimagesize()`：Pass 14 只查文件头，伪造前两字节就能通过；这关检查整个文件，必须是真实图片才能通过
-- 用上一关构造好的真实图片马直接上传成功，再通过文件包含执行
-
 ```php
 function isImage($filename){
     $types = '.jpeg|.png|.gif';
-    if (file_exists($filename)) {
+    if(file_exists($filename)){
         $info = getimagesize($filename);
         $ext = image_type_to_extension($info[2]);
-        if (stripos($types, $ext) >= 0) {
+        if(stripos($types,$ext)>=0){
             return $ext;
-        } else {
+        }else{
             return false;
         }
-    } else {
+    }else{
         return false;
     }
 }
+
+$is_upload = false;
+$msg = null;
+if(isset($_POST['submit'])){
+    $temp_file = $_FILES['upload_file']['tmp_name'];
+    $res = isImage($temp_file);
+    if(!$res){
+        $msg = "文件未知，上传失败！";
+    }else{
+        $img_path = UPLOAD_PATH."/".rand(10, 99).date("YmdHis").$res;
+        if(move_uploaded_file($temp_file,$img_path)){
+            $is_upload = true;
+        } else {
+            $msg = "上传出错！";
+        }
+    }
+}
 ```
+
+- 新函数 `getimagesize()`：Pass 14 只查文件头，伪造前两字节就能通过；这关检查整个文件，必须是真实图片才能通过
+- 用上一关构造好的真实图片马直接上传成功，再通过文件包含执行
 
 ### exif_imagetype（Pass 16）
 
 - 源码：
 
-![Pass 16 源码](pass16-source.png)
-
 ```php
 function isImage($filename){
-    // 需要开启 php_exif 模块
+    //需要开启php_exif模块
     $image_type = exif_imagetype($filename);
     switch ($image_type) {
-        case IMAGETYPE_GIF:  return "gif"; break;
-        case IMAGETYPE_JPEG: return "jpg"; break;
-        case IMAGETYPE_PNG:  return "png"; break;
-        default:             return false;
+        case IMAGETYPE_GIF:
+            return "gif";
+            break;
+        case IMAGETYPE_JPEG:
+            return "jpg";
+            break;
+        case IMAGETYPE_PNG:
+            return "png";
+            break;    
+        default:
+            return false;
+            break;
+    }
+}
+
+$is_upload = false;
+$msg = null;
+if(isset($_POST['submit'])){
+    $temp_file = $_FILES['upload_file']['tmp_name'];
+    $res = isImage($temp_file);
+    if(!$res){
+        $msg = "文件未知，上传失败！";
+    }else{
+        $img_path = UPLOAD_PATH."/".rand(10, 99).date("YmdHis").".".$res;
+        if(move_uploaded_file($temp_file,$img_path)){
+            $is_upload = true;
+        } else {
+            $msg = "上传出错！";
+        }
     }
 }
 ```
@@ -513,7 +730,92 @@ function isImage($filename){
 
 - 源码：
 
-![Pass 17 源码](pass17-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if (isset($_POST['submit'])){
+    // 获得上传文件的基本信息，文件名，类型，大小，临时文件路径
+    $filename = $_FILES['upload_file']['name'];
+    $filetype = $_FILES['upload_file']['type'];
+    $tmpname = $_FILES['upload_file']['tmp_name'];
+
+    $target_path=UPLOAD_PATH.'/'.basename($filename);
+
+    // 获得上传文件的扩展名
+    $fileext= substr(strrchr($filename,"."),1);
+
+    //判断文件后缀与类型，合法才进行上传操作
+    if(($fileext == "jpg") && ($filetype=="image/jpeg")){
+        if(move_uploaded_file($tmpname,$target_path)){
+            //使用上传的图片生成新的图片
+            $im = imagecreatefromjpeg($target_path);
+
+            if($im == false){
+                $msg = "该文件不是jpg格式的图片！";
+                @unlink($target_path);
+            }else{
+                //给新图片指定文件名
+                srand(time());
+                $newfilename = strval(rand()).".jpg";
+                //显示二次渲染后的图片（使用用户上传图片生成的新图片）
+                $img_path = UPLOAD_PATH.'/'.$newfilename;
+                imagejpeg($im,$img_path);
+                @unlink($target_path);
+                $is_upload = true;
+            }
+        } else {
+            $msg = "上传出错！";
+        }
+
+    }else if(($fileext == "png") && ($filetype=="image/png")){
+        if(move_uploaded_file($tmpname,$target_path)){
+            //使用上传的图片生成新的图片
+            $im = imagecreatefrompng($target_path);
+
+            if($im == false){
+                $msg = "该文件不是png格式的图片！";
+                @unlink($target_path);
+            }else{
+                 //给新图片指定文件名
+                srand(time());
+                $newfilename = strval(rand()).".png";
+                //显示二次渲染后的图片（使用用户上传图片生成的新图片）
+                $img_path = UPLOAD_PATH.'/'.$newfilename;
+                imagepng($im,$img_path);
+
+                @unlink($target_path);
+                $is_upload = true;               
+            }
+        } else {
+            $msg = "上传出错！";
+        }
+
+    }else if(($fileext == "gif") && ($filetype=="image/gif")){
+        if(move_uploaded_file($tmpname,$target_path)){
+            //使用上传的图片生成新的图片
+            $im = imagecreatefromgif($target_path);
+            if($im == false){
+                $msg = "该文件不是gif格式的图片！";
+                @unlink($target_path);
+            }else{
+                //给新图片指定文件名
+                srand(time());
+                $newfilename = strval(rand()).".gif";
+                //显示二次渲染后的图片（使用用户上传图片生成的新图片）
+                $img_path = UPLOAD_PATH.'/'.$newfilename;
+                imagegif($im,$img_path);
+
+                @unlink($target_path);
+                $is_upload = true;
+            }
+        } else {
+            $msg = "上传出错！";
+        }
+    }else{
+        $msg = "只允许上传后缀为.jpg|.png|.gif的图片文件！";
+    }
+}
+```
 
 - 分两步：先要求后缀与 MIME 一致（`jpg` 对 `image/jpeg`、`png` 对 `image/png`、`gif` 对 `image/gif`），再对图片做二次渲染
 - `imagecreatefromjpeg/png/gif` 把上传的图片强行读取并重新提取像素数据，之前在图片尾部塞木马的办法失效，会被直接丢弃
@@ -563,24 +865,34 @@ print(hex_with_space)
 
 - 源码：
 
-![Pass 18 源码](pass18-source.png)
-
-- 逻辑：先 `move_uploaded_file` 把文件放到 `upload/原文件名`，之后才检查后缀；后缀不合法才 `unlink` 删除
-- 上传和删除之间存在时间空隙，可以趁文件存在时访问它
-
 ```php
-$upload_file = UPLOAD_PATH . '/' . $file_name;
-if (move_uploaded_file($temp_file, $upload_file)) {
-    if (in_array($file_ext, $ext_arr)) {
-        $img_path = UPLOAD_PATH . '/' . rand(10, 99) . date("YmdHis") . ".jpg";
-        rename($upload_file, $img_path);
-        $is_upload = true;
-    } else {
-        $msg = "只允许上传.jpg|.png|.gif类型文件！";
-        unlink($upload_file);
+$is_upload = false;
+$msg = null;
+
+if(isset($_POST['submit'])){
+    $ext_arr = array('jpg','png','gif');
+    $file_name = $_FILES['upload_file']['name'];
+    $temp_file = $_FILES['upload_file']['tmp_name'];
+    $file_ext = substr($file_name,strrpos($file_name,".")+1);
+    $upload_file = UPLOAD_PATH . '/' . $file_name;
+
+    if(move_uploaded_file($temp_file, $upload_file)){
+        if(in_array($file_ext,$ext_arr)){
+             $img_path = UPLOAD_PATH . '/'. rand(10, 99).date("YmdHis").".".$file_ext;
+             rename($upload_file, $img_path);
+             $is_upload = true;
+        }else{
+            $msg = "只允许上传.jpg|.png|.gif类型文件！";
+            unlink($upload_file);
+        }
+    }else{
+        $msg = '上传出错！';
     }
 }
 ```
+
+- 逻辑：先 `move_uploaded_file` 把文件放到 `upload/原文件名`，之后才检查后缀；后缀不合法才 `unlink` 删除
+- 上传和删除之间存在时间空隙，可以趁文件存在时访问它
 
 - 传 `con.php`，内容是用 `fopen` 创建文件、`fputs` 写入木马：
 
@@ -604,9 +916,158 @@ fputs(fopen('shell.php', 'w'), '<?php @eval($_POST["q"]); ?>');
 
 ### 重命名与多后缀（Pass 19）
 
-- 源码：
+- `index.php` 入口：
 
-![Pass 19 源码](pass19-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if (isset($_POST['submit']))
+{
+    require_once("./myupload.php");
+    $imgFileName =time();
+    $u = new MyUpload($_FILES['upload_file']['name'], $_FILES['upload_file']['tmp_name'], $_FILES['upload_file']['size'],$imgFileName);
+    $status_code = $u->upload(UPLOAD_PATH);
+    switch ($status_code) {
+        case 1:
+            $is_upload = true;
+            $img_path = $u->cls_upload_dir . $u->cls_file_rename_to;
+            break;
+        case 2:
+            $msg = '文件已经被上传，但没有重命名。';
+            break; 
+        case -1:
+            $msg = '这个文件不能上传到服务器的临时文件存储目录。';
+            break; 
+        case -2:
+            $msg = '上传失败，上传目录不可写。';
+            break; 
+        case -3:
+            $msg = '上传失败，无法上传该类型文件。';
+            break; 
+        case -4:
+            $msg = '上传失败，上传的文件过大。';
+            break; 
+        case -5:
+            $msg = '上传失败，服务器已经存在相同名称文件。';
+            break; 
+        case -6:
+            $msg = '文件无法上传，文件不能复制到目标目录。';
+            break;      
+        default:
+            $msg = '未知错误！';
+            break;
+    }
+}
+```
+
+```php
+class MyUpload{
+......
+......
+...... 
+  var $cls_arr_ext_accepted = array(
+      ".doc", ".xls", ".txt", ".pdf", ".gif", ".jpg", ".zip", ".rar", ".7z",".ppt",
+      ".html", ".xml", ".tiff", ".jpeg", ".png" );
+
+......
+......
+......  
+  /** upload()
+   **
+   ** Method to upload the file.
+   ** This is the only method to call outside the class.
+   ** @para String name of directory we upload to
+   ** @returns void
+  **/
+  function upload( $dir ){
+    
+    $ret = $this->isUploadedFile();
+    
+    if( $ret != 1 ){
+      return $this->resultUpload( $ret );
+    }
+
+    $ret = $this->setDir( $dir );
+    if( $ret != 1 ){
+      return $this->resultUpload( $ret );
+    }
+
+    $ret = $this->checkExtension();
+    if( $ret != 1 ){
+      return $this->resultUpload( $ret );
+    }
+
+    $ret = $this->checkSize();
+    if( $ret != 1 ){
+      return $this->resultUpload( $ret );    
+    }
+    
+    // if flag to check if the file exists is set to 1
+    
+    if( $this->cls_file_exists == 1 ){
+      
+      $ret = $this->checkFileExists();
+      if( $ret != 1 ){
+        return $this->resultUpload( $ret );    
+      }
+    }
+
+    // if we are here, we are ready to move the file to destination
+
+    $ret = $this->move();
+    if( $ret != 1 ){
+      return $this->resultUpload( $ret );    
+    }
+
+    // check if we need to rename the file
+
+    if( $this->cls_rename_file == 1 ){
+      $ret = $this->renameFile();
+      if( $ret != 1 ){
+        return $this->resultUpload( $ret );    
+      }
+    }
+    
+    // if we are here, everything worked as planned :)
+
+    return $this->resultUpload( "SUCCESS" );
+  
+  }
+......
+......
+...... 
+};
+```
+
+- `myupload.php` 中的 `renameFile()`：
+
+```php
+  function renameFile(){
+
+    // if no new name was provided, we use
+
+    if( $this->cls_file_rename_to == '' ){
+
+      $allchar = "abcdefghijklnmopqrstuvwxyz" ; 
+      $this->cls_file_rename_to = "" ; 
+      mt_srand (( double) microtime() * 1000000 ); 
+      for ( $i = 0; $i<8 ; $i++ ){
+        $this->cls_file_rename_to .= substr( $allchar, mt_rand (0,25), 1 ) ; 
+      }
+    }    
+    
+    // Remove the extension and put it back on the new file name
+		
+    $extension = strrchr( $this->cls_filename, "." );
+    $this->cls_file_rename_to .= $extension;
+    
+    if( !rename( $this->cls_upload_dir . $this->cls_filename, $this->cls_upload_dir . $this->cls_file_rename_to )){
+      return "RENAME_FAILURE";
+    } else {
+      return 1;
+    }
+  }
+```
 
 - 源码很长，主要流程是做各式各样的检查，顺带复习了类、对象、方法
 - 漏洞成因：
@@ -619,23 +1080,38 @@ fputs(fopen('shell.php', 'w'), '<?php @eval($_POST["q"]); ?>');
 
 - 源码：
 
-![Pass 20 源码](pass20-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if (isset($_POST['submit'])) {
+    if (file_exists(UPLOAD_PATH)) {
+        $deny_ext = array("php","php5","php4","php3","php2","html","htm","phtml","pht","jsp","jspa","jspx","jsw","jsv","jspf","jtml","asp","aspx","asa","asax","ascx","ashx","asmx","cer","swf","htaccess");
+
+        $file_name = $_POST['save_name'];
+        $file_ext = pathinfo($file_name,PATHINFO_EXTENSION);
+
+        if(!in_array($file_ext,$deny_ext)) {
+            $temp_file = $_FILES['upload_file']['tmp_name'];
+            $img_path = UPLOAD_PATH . '/' .$file_name;
+            if (move_uploaded_file($temp_file, $img_path)) { 
+                $is_upload = true;
+            }else{
+                $msg = '上传出错！';
+            }
+        }else{
+            $msg = '禁止保存为该类型文件！';
+        }
+
+    } else {
+        $msg = UPLOAD_PATH . '文件夹不存在,请手工创建！';
+    }
+}
+```
 
 - 文件名改成从 POST 的 `save_name` 取，`pathinfo($file_name, PATHINFO_EXTENSION)` 取后缀（不带点）再查黑名单
 - `pathinfo` 取到的后缀不带点，和前面关卡思路相同，只是多了一个 POST 文件名参数
 - 传 `save_name=shell.php.`，`pathinfo` 取到空后缀，不在黑名单；Windows 落盘时去掉末尾的点得到 `shell.php`
 - Burp 抓包改包名
-
-```php
-$file_name = $_POST['save_name'];
-$file_ext = pathinfo($file_name, PATHINFO_EXTENSION);
-if (!in_array($file_ext, $deny_ext)) {
-    $img_path = UPLOAD_PATH . '/' . $file_name;
-    if (move_uploaded_file($temp_file, $img_path)) {
-        $is_upload = true;
-    }
-}
-```
 
 ![Burp 修改 save_name 为 shell.php.](pass20-burp-save-name.png)
 
@@ -645,25 +1121,44 @@ if (!in_array($file_ext, $deny_ext)) {
 
 - 源码：
 
-![Pass 21 源码](pass21-source.png)
+```php
+$is_upload = false;
+$msg = null;
+if(!empty($_FILES['upload_file'])){
+    //检查MIME
+    $allow_type = array('image/jpeg','image/png','image/gif');
+    if(!in_array($_FILES['upload_file']['type'],$allow_type)){
+        $msg = "禁止上传该类型文件!";
+    }else{
+        //检查文件名
+        $file = empty($_POST['save_name']) ? $_FILES['upload_file']['name'] : $_POST['save_name'];
+        if (!is_array($file)) {
+            $file = explode('.', strtolower($file));
+        }
+
+        $ext = end($file);
+        $allow_suffix = array('jpg','png','gif');
+        if (!in_array($ext, $allow_suffix)) {
+            $msg = "禁止上传该后缀文件!";
+        }else{
+            $file_name = reset($file) . '.' . $file[count($file) - 1];
+            $temp_file = $_FILES['upload_file']['tmp_name'];
+            $img_path = UPLOAD_PATH . '/' .$file_name;
+            if (move_uploaded_file($temp_file, $img_path)) {
+                $msg = "文件上传成功！";
+                $is_upload = true;
+            } else {
+                $msg = "文件上传失败！";
+            }
+        }
+    }
+}else{
+    $msg = "请选择要上传的文件！";
+}
+```
 
 - 考察断裂数组：若文件名不是数组，就按点分割成数组；最后拼接时用「数组元素个数 - 1」作为下标，下标不存在会取到 NULL
 - 如果上传下标为 0 和 2 的数组元素，`count($file)` 是 2，`$file[2 - 1]` 即 `$file[1]` 不存在，取到空值，从而绕过
-
-```php
-$file = empty($_POST['save_name']) ? $_FILES['upload_file']['name'] : $_POST['save_name'];
-if (!is_array($file)) {
-    $file = explode('.', strtolower($file));
-}
-$ext = end($file);
-if (!in_array($ext, array('jpg', 'png', 'gif'))) {
-    $msg = "禁止上传该后缀文件!";
-} else {
-    $file_name = reset($file) . '.' . $file[count($file) - 1];
-    $img_path = UPLOAD_PATH . '/' . $file_name;
-    move_uploaded_file($temp_file, $img_path);
-}
-```
 
 - Burp 抓包把 `save_name` 改成数组：`save_name[0]=shell.php`、`save_name[2]=jpg`
 - 因为传的是数组，需要把 `save_name` 的数据类型改为数组，数组有多个值，要复制一份 `save_name` 字段依次填入
