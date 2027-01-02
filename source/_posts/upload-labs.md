@@ -1173,6 +1173,12 @@ if(!empty($_FILES['upload_file'])){
 - 插入顺序是 `1 => shell.php`、`0 => jpg`，`end($file)` 取到最后插入的 `jpg` 通过白名单，`reset($file)` 取最先插入的 `shell.php`
 - `count($file) - 1` 为 1，`$file[1]` 取下标的 `shell.php`，拼接得 `shell.php.shell.php`
 - 最后一个后缀仍是 `.php`，Apache 按 PHP 解析，访问执行
+- **通用性**：这种错位拼接与多后缀组合，不依赖 Windows 去点，跨平台成立，也不需要服务器把图片后缀配置成 PHP
+  - `shell.php.shell.php` 是合法文件名，末位 `.php` 在 Apache `AddHandler`/`AddType` 与 Nginx `location ~ \.php$` 下都会被识别，整份文件内容交给 PHP 执行
+  - 与 `shell.php.jpg` 相反：那种末位是 `.jpg`，要靠 `.htaccess` 把 `.jpg` 映射为 PHP；这里 `.php` 就在末位，无需额外配置
+  - 做法一拼出的 `shell.php.` 依赖 Windows 落盘去掉尾点，Linux 会保留末尾的点且不按 PHP 解析，因此不通用
+  - 推广：换成任意可解析的脚本后缀同样成立，如 `[1]=shell.phtml`、`[0]=jpg` 拼出 `shell.phtml.shell.phtml`
+  - 前提：目标按扩展名启用 PHP 解析（Apache + `mod_php` / FastCGI 或 Nginx + PHP-FPM 默认如此），且没有额外限制只允许单后缀
 
 ## 7. 附：.htaccess 与 .user.ini
 
